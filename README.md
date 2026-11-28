@@ -2,7 +2,7 @@
 
 An iPhone app that finds running loops of a set distance (3 miles for now) that start and end where you are, or at an address you choose.
 
-Tap **Find 3-mile loops** and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself.
+Tap **Find 3-mile loops** and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left.
 
 ## Requirements
 
@@ -44,6 +44,7 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/AddressSearch.swift` | Type-ahead address and place suggestions, plus lookup of the chosen one |
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
+| `PrepareMyRun/RunTracker.swift` | During a run, matches your location to the loop and tracks miles done/left |
 
 `PrepareMyRun.xcodeproj` is generated from `project.yml` but committed, so you can open the project without XcodeGen. **After adding, removing, or renaming a source file, run `xcodegen generate`** and commit the updated project too.
 
@@ -81,6 +82,7 @@ Debug builds accept launch arguments, so a search can run without tapping:
 |---|---|
 | `-startAddress "<place>"` | Look up the place and use it as the start |
 | `-autoFind` | Start a loop search as soon as the app opens |
+| `-autoRun` | With `-autoFind`: start a run on the first loop and print its points as `[run] points lat,lon …` |
 
 Each candidate loop is also printed to the console with its distance, reach, repeat percentage, and whether it was kept:
 
@@ -103,4 +105,13 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 - Some directions get dropped, either because they miss the distance or stay too close to home. That can leave a search with only a few loops. Retrying a failed direction at a nearby angle should help.
 - A waypoint that lands at the end of a street can add a short dead-end spur.
 - The distance is fixed at 3 miles. A distance picker is next.
-- Not yet shown: elevation gain, saved favorites, turn-by-turn directions.
+- Not yet shown: elevation gain, saved favorites, turn-by-turn directions, off-route warnings.
+- Run tracking only works with the app open. The screen stays on during a run, but locking the phone stops location updates.
+- Progress only counts once you reach the loop near its start. Joining it partway round won't register.
+
+To test a run in the simulator, launch with `-autoFind -autoRun`, then replay the printed points as movement (in zsh, `${=PTS}` splits them into separate arguments):
+
+```sh
+PTS=$(grep '\[run\] points' run.log | sed 's/.*points //' | tr -d '\r')
+xcrun simctl location booted start --speed=40 --distance=10 ${=PTS}
+```

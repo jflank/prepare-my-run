@@ -22,6 +22,9 @@ struct ContentView: View {
     @State private var customStart: StartPoint?
     @State private var showingStartPicker = false
 
+    /// Set while a run is in progress.
+    @State private var run: RunTracker?
+
     var body: some View {
         Map(position: $camera) {
             UserAnnotation()
@@ -30,15 +33,17 @@ struct ContentView: View {
                     .tint(.green)
             }
             ForEach(Array(loops.enumerated()), id: \.element.id) { index, loop in
-                MapPolyline(coordinates: loop.coordinates)
-                    .stroke(
-                        color(at: index).opacity(isDimmed(loop) ? 0.25 : 0.9),
-                        style: StrokeStyle(
-                            lineWidth: loop.id == selectedID ? 7 : 4,
-                            lineCap: .round,
-                            lineJoin: .round
+                if run == nil || run?.loop.id == loop.id {
+                    MapPolyline(coordinates: loop.coordinates)
+                        .stroke(
+                            color(at: index).opacity(isDimmed(loop) ? 0.25 : 0.9),
+                            style: StrokeStyle(
+                                lineWidth: loop.id == selectedID ? 7 : 4,
+                                lineCap: .round,
+                                lineJoin: .round
+                            )
                         )
-                    )
+                }
             }
         }
         .mapControls {
@@ -47,10 +52,16 @@ struct ContentView: View {
             MapScaleView()
         }
         .safeAreaInset(edge: .top) {
-            startBar
+            if run == nil {
+                startBar
+            }
         }
         .safeAreaInset(edge: .bottom) {
-            controlPanel
+            if let run {
+                runPanel(run)
+            } else {
+                controlPanel
+            }
         }
         .sheet(isPresented: $showingStartPicker) {
             StartPickerView(biasCoordinate: locationManager.location?.coordinate) { point in
@@ -69,6 +80,14 @@ struct ContentView: View {
                 }
                 if ProcessInfo.processInfo.arguments.contains("-autoFind") {
                     await findLoops()
+                }
+                // -autoRun: start a run on the first loop found, and print its
+                // points so a script can drive `simctl location start` along it.
+                if ProcessInfo.processInfo.arguments.contains("-autoRun"), let first = loops.first {
+                    selectedID = first.id
+                    let points = first.coordinates.map { "\($0.latitude),\($0.longitude)" }
+                    print("[run] points \(points.joined(separator: " "))")
+                    startRun(on: first)
                 }
             }
             #endif
@@ -165,6 +184,19 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
             }
 
+            if let selected = loops.first(where: { $0.id == selectedID }), !isSearching {
+                Button {
+                    startRun(on: selected)
+                } label: {
+                    Label("Start run", systemImage: "figure.run")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .controlSize(.large)
+            }
+
             Button {
                 Task { await findLoops() }
             } label: {
@@ -184,6 +216,60 @@ struct ContentView: View {
         .padding()
         .background(.thinMaterial, in: .rect(cornerRadius: 20))
         .padding()
+    }
+
+    private func runPanel(_ run: RunTracker) -> some View {
+        VStack(spacing: 12) {
+            if run.isFinished {
+                Text("Loop complete")
+                    .font(.title2.bold())
+            }
+            HStack {
+                runStat("Done", meters: run.progress)
+                Divider().frame(height: 44)
+                runStat("Left", meters: run.remaining)
+            }
+            Button(role: .destructive) {
+                endRun()
+            } label: {
+                Text(run.isFinished ? "Finish" : "End run")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(run.isFinished ? .green : .red)
+            .controlSize(.large)
+        }
+        .padding()
+        .background(.thinMaterial, in: .rect(cornerRadius: 20))
+        .padding()
+    }
+
+    private func runStat(_ title: String, meters: CLLocationDistance) -> some View {
+        VStack(spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("\(meters / LoopFinder.metersPerMile, format: .number.precision(.fractionLength(2))) mi")
+                .font(.title.bold().monospacedDigit())
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func startRun(on loop: RunLoop) {
+        let tracker = RunTracker(loop: loop)
+        tracker.start()
+        run = tracker
+        // Keep the screen on: location updates stop when the app is in the background.
+        UIApplication.shared.isIdleTimerDisabled = true
+        camera = .userLocation(followsHeading: true, fallback: .automatic)
+    }
+
+    private func endRun() {
+        run?.stop()
+        run = nil
+        UIApplication.shared.isIdleTimerDisabled = false
+        camera = .automatic
     }
 
     private func loopChip(_ loop: RunLoop, color: Color) -> some View {
