@@ -87,6 +87,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					53D153F11DC640D3DC69BCC2 = {
+						DevelopmentTeam = NYQ68M29ZV;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = EBAD6791B908C3BFF3E0FAF5 /* Build configuration list for PBXProject "PrepareMyRun" */;
@@ -254,6 +258,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = NYQ68M29ZV;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prepare My Run";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prepare My Run uses your location to find running loops that start and end where you are.";
@@ -274,6 +280,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = NYQ68M29ZV;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prepare My Run";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prepare My Run uses your location to find running loops that start and end where you are.";

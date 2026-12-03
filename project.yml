@@ -20,6 +20,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jflank.PrepareMyRun
+        DEVELOPMENT_TEAM: NYQ68M29ZV
+        CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Prepare My Run
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Prepare My Run uses your location to find running loops that start and end where you are."
