@@ -59,6 +59,7 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
    - gets at least 25% of the target distance away from the start (0.75 mi for a 3-mile run), so it isn't just circling near home.
 
    Retracing is reported but never counted against a loop. An out-and-back to a good destination is fine.
+6. **Retry nearby.** If a direction produces no usable loop, the app tries 20° to one side, then the other, and keeps the first that passes. A slightly different angle often gets around the water, park or dead end that broke it.
 
 ### Tuning knobs (`LoopFinder.swift`)
 
@@ -69,10 +70,11 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `apexAngle` | `30°` | Width of the triangle. Smaller means closer to an out-and-back |
 | `directionCount` | `6` | Directions tried per search |
 | `maxAttemptsPerDirection` | `3` | Re-routing attempts to hit the distance |
+| `retryAngleOffsets` | `[20, -20]` | Angles tried off a direction that failed |
 
 ### Apple Maps rate limits
 
-MapKit allows roughly 50 direction requests per minute, and one search uses about 18–54. The app spaces requests about 0.7 s apart. If Apple Maps throttles it anyway, the app shows a "waiting" message and retries after 10, 20, and then 30 seconds. A full search typically takes about a minute.
+MapKit allows roughly 50 direction requests per minute, and one search usually uses about 18–60 (more when many directions need retries). The app spaces requests about 0.7 s apart. If Apple Maps throttles it anyway, the app shows a "waiting" message and retries after 10, 20, and then 30 seconds. A full search typically takes about a minute.
 
 ## Debugging
 
@@ -89,6 +91,8 @@ Each candidate loop is also printed to the console with its distance, reach, rep
 
 ```
 [loop] NW 2.93 mi  reach 1.06 mi (35% of target)  repeated 4%  ok
+[loop] S 2.26 mi  REJECTED: missed the distance
+[loop] retrying at +20°
 ```
 
 From the command line:
@@ -103,7 +107,7 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 
 ## Known limitations and ideas
 
-- Some directions get dropped, either because they miss the distance or stay too close to home. That can leave a search with only a few loops. Retrying a failed direction at a nearby angle should help.
+- Near water or other barriers, some directions still fail even after retries, so a search there may find only a few loops.
 - A waypoint that lands at the end of a street can add a short dead-end spur.
 - Not yet shown: elevation gain, saved favorites, turn-by-turn directions, off-route warnings.
 - Run tracking only works with the app open. The screen stays on during a run, but locking the phone stops location updates.

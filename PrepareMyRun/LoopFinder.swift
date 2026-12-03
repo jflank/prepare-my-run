@@ -52,6 +52,10 @@ final class LoopFinder {
     let tolerance = 0.05
     let directionCount = 6
     let maxAttemptsPerDirection = 3
+    /// When a direction yields no usable loop, try these angles (degrees) off
+    /// it, in order, stopping at the first that works. Kept well under half the
+    /// spacing between directions (60°) so a retry doesn't copy a neighbor.
+    let retryAngleOffsets = [20.0, -20.0]
 
     /// Reject loops that never get farther than this fraction of the target
     /// distance from the start (they just circle around near home).
@@ -85,17 +89,37 @@ final class LoopFinder {
         let offset = Double.random(in: 0..<spacing)
 
         for i in 0..<directionCount {
-            let heading = (offset + Double(i) * spacing).truncatingRemainder(dividingBy: 360)
-            do {
-                if let loop = try await findLoop(from: start, heading: heading) {
+            let heading = offset + Double(i) * spacing
+            // If the direction itself fails, nudge it to either side before
+            // giving up: a slightly different angle often avoids the water,
+            // park or dead end that broke it.
+            for nudge in [0] + retryAngleOffsets {
+                let angle = (heading + nudge + 360).truncatingRemainder(dividingBy: 360)
+                #if DEBUG
+                if nudge != 0 { print(String(format: "[loop] retrying at %+.0f°", nudge)) }
+                #endif
+                if let loop = try await findLoopSkippingRouteErrors(from: start, heading: angle) {
                     onLoop(loop)
+                    break
                 }
-            } catch let error as MKError where error.code == .loadingThrottled {
-                throw LoopFinderError.throttled
-            } catch {
-                // No route in this direction (water, no paths, etc.). Try the next one.
-                continue
             }
+        }
+    }
+
+    /// Like `findLoop`, but returns nil when there's no route that way (water,
+    /// no paths, etc.). Only throttling is thrown, since that ends the search.
+    private func findLoopSkippingRouteErrors(
+        from start: CLLocationCoordinate2D,
+        heading: Double
+    ) async throws -> RunLoop? {
+        do {
+            return try await findLoop(from: start, heading: heading)
+        } catch let error as MKError where error.code == .loadingThrottled {
+            throw LoopFinderError.throttled
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return nil
         }
     }
 
@@ -116,7 +140,14 @@ final class LoopFinder {
             radius *= targetDistance / loop.distance
         }
 
-        guard let best, error(of: best) <= tolerance else { return nil }
+        guard let best, error(of: best) <= tolerance else {
+            #if DEBUG
+            if let best {
+                print(String(format: "[loop] %@ %.2f mi  REJECTED: missed the distance", best.compassLabel, best.miles))
+            }
+            #endif
+            return nil
+        }
 
         let closeToHome = best.metrics.reach < minimumReach
         #if DEBUG
