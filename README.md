@@ -1,8 +1,8 @@
 # Prepare My Run
 
-An iPhone app that finds running loops of a set distance (3 miles for now) that start and end where you are, or at an address you choose.
+An iPhone app that finds running loops of a chosen distance (1 to 10 miles, including 5K and 10K) that start and end where you are, or at an address you choose.
 
-Tap **Find 3-mile loops** and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left.
+Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left.
 
 ## Requirements
 
@@ -81,6 +81,7 @@ Debug builds accept launch arguments, so a search can run without tapping:
 | Argument | Effect |
 |---|---|
 | `-startAddress "<place>"` | Look up the place and use it as the start |
+| `-targetMiles <n>` | Search for loops of this distance (also saved as the picker's choice) |
 | `-autoFind` | Start a loop search as soon as the app opens |
 | `-autoRun` | With `-autoFind`: start a run on the first loop and print its points as `[run] points lat,lon …` |
 
@@ -104,7 +105,6 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 
 - Some directions get dropped, either because they miss the distance or stay too close to home. That can leave a search with only a few loops. Retrying a failed direction at a nearby angle should help.
 - A waypoint that lands at the end of a street can add a short dead-end spur.
-- The distance is fixed at 3 miles. A distance picker is next.
 - Not yet shown: elevation gain, saved favorites, turn-by-turn directions, off-route warnings.
 - Run tracking only works with the app open. The screen stays on during a run, but locking the phone stops location updates.
 - Progress only counts once you reach the loop near its start. Joining it partway round won't register.

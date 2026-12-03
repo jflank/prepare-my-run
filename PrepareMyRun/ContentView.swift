@@ -3,8 +3,14 @@ import MapKit
 import CoreLocation
 
 struct ContentView: View {
-    static let targetMiles = 3.0
     static let loopColors: [Color] = [.blue, .orange, .purple, .green, .pink, .teal]
+
+    /// Distances offered in the picker, in miles. 5K and 10K get their own labels.
+    static let distanceOptions: [Double] = [1, 2, 3, 3.1, 4, 5, 6, 6.2, 8, 10]
+
+    /// The loop distance to search for. Remembered between launches; in debug
+    /// builds it can also be set with the launch argument `-targetMiles 5`.
+    @AppStorage("targetMiles") private var targetMiles = 3.0
 
     // Start centered on the user's location; fall back to an automatic region
     // until a location fix arrives.
@@ -148,10 +154,12 @@ struct ContentView: View {
         selectedID = nil
         message = nil
         if let point {
+            // Wide enough to show where loops of this distance will reach.
+            let span = max(3_000, targetMiles * LoopFinder.metersPerMile * 0.8)
             camera = .region(MKCoordinateRegion(
                 center: point.coordinate,
-                latitudinalMeters: 3_000,
-                longitudinalMeters: 3_000
+                latitudinalMeters: span,
+                longitudinalMeters: span
             ))
         } else {
             camera = .userLocation(fallback: .automatic)
@@ -197,6 +205,8 @@ struct ContentView: View {
                 .controlSize(.large)
             }
 
+            distancePicker
+
             Button {
                 Task { await findLoops() }
             } label: {
@@ -216,6 +226,40 @@ struct ContentView: View {
         .padding()
         .background(.thinMaterial, in: .rect(cornerRadius: 20))
         .padding()
+    }
+
+    private var distancePicker: some View {
+        HStack {
+            Label("Distance", systemImage: "ruler")
+                .foregroundStyle(.secondary)
+            Spacer()
+            Picker("Distance", selection: $targetMiles) {
+                ForEach(Self.distanceOptions, id: \.self) { miles in
+                    Text(Self.distanceLabel(miles)).tag(miles)
+                }
+                // Keep a value set from outside the list (e.g. a launch argument) selectable.
+                if !Self.distanceOptions.contains(targetMiles) {
+                    Text(Self.distanceLabel(targetMiles)).tag(targetMiles)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+        .font(.subheadline)
+        .disabled(isSearching)
+        .onChange(of: targetMiles) {
+            // Loops found for the old distance no longer apply.
+            loops = []
+            selectedID = nil
+            message = nil
+        }
+    }
+
+    static func distanceLabel(_ miles: Double) -> String {
+        switch miles {
+        case 3.1: "5K · 3.1 mi"
+        case 6.2: "10K · 6.2 mi"
+        default: "\(miles.formatted()) mi"
+        }
     }
 
     private func runPanel(_ run: RunTracker) -> some View {
@@ -296,7 +340,7 @@ struct ContentView: View {
         if isSearching {
             return loops.isEmpty ? "Finding loops…" : "Found \(loops.count), still looking…"
         }
-        let miles = Self.targetMiles.formatted()
+        let miles = targetMiles.formatted()
         return loops.isEmpty ? "Find \(miles)-mile loops" : "Find different loops"
     }
 
@@ -326,7 +370,7 @@ struct ContentView: View {
             return
         }
 
-        let finder = LoopFinder(targetMiles: Self.targetMiles)
+        let finder = LoopFinder(targetMiles: targetMiles)
         finder.onWaiting = { waiting in
             message = waiting ? "Apple Maps asked us to slow down — waiting a moment…" : nil
         }
@@ -336,7 +380,7 @@ struct ContentView: View {
                 camera = .automatic   // zoom to fit the loops found so far
             }
             if loops.isEmpty {
-                message = "No loops close to \(Self.targetMiles.formatted()) miles found here. Try again, or start from a different spot."
+                message = "No loops close to \(targetMiles.formatted()) miles found here. Try again, or start from a different spot."
             }
         } catch {
             message = error.localizedDescription
