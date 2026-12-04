@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import MapKit
 import CoreLocation
 
@@ -32,6 +33,10 @@ struct ContentView: View {
 
     /// Set while a run is in progress.
     @State private var run: RunTracker?
+
+    @Environment(\.modelContext) private var modelContext
+    @Query private var savedLoops: [SavedLoop]
+    @State private var showingSavedLoops = false
 
     var body: some View {
         Map(position: $camera) {
@@ -71,6 +76,11 @@ struct ContentView: View {
                 controlPanel
             }
         }
+        .sheet(isPresented: $showingSavedLoops) {
+            SavedLoopsView { saved in
+                open(saved)
+            }
+        }
         .sheet(isPresented: $showingStartPicker) {
             StartPickerView(biasCoordinate: locationManager.location?.coordinate) { point in
                 chooseStart(point)
@@ -88,6 +98,21 @@ struct ContentView: View {
                 }
                 if ProcessInfo.processInfo.arguments.contains("-autoFind") {
                     await findLoops()
+                }
+                // -autoSave: save the first loop found. -openSaved: load the newest
+                // saved loop. -showSaved: open the Saved Loops list.
+                if ProcessInfo.processInfo.arguments.contains("-autoSave"), let first = loops.first {
+                    toggleSaved(first)
+                }
+                if ProcessInfo.processInfo.arguments.contains("-openSaved") {
+                    var newestFirst = FetchDescriptor<SavedLoop>(sortBy: [SortDescriptor(\.savedAt, order: .reverse)])
+                    newestFirst.fetchLimit = 1
+                    if let newest = try? modelContext.fetch(newestFirst).first {
+                        open(newest)
+                    }
+                }
+                if ProcessInfo.processInfo.arguments.contains("-showSaved") {
+                    showingSavedLoops = true
                 }
                 // -autoRun: start a run on the first loop found, and print its
                 // points so a script can drive `simctl location start` along it.
@@ -141,6 +166,18 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Use current location")
             }
+
+            Divider().frame(height: 28)
+
+            Button {
+                showingSavedLoops = true
+            } label: {
+                Image(systemName: "bookmark")
+                    .font(.title3)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.blue)
+            .accessibilityLabel("Saved loops")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -195,16 +232,30 @@ struct ContentView: View {
             }
 
             if let selected = loops.first(where: { $0.id == selectedID }), !isSearching {
-                Button {
-                    startRun(on: selected)
-                } label: {
-                    Label("Start run", systemImage: "figure.run")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
+                HStack(spacing: 12) {
+                    let saved = isSaved(selected)
+                    Button {
+                        toggleSaved(selected)
+                    } label: {
+                        Image(systemName: saved ? "bookmark.fill" : "bookmark")
+                            .font(.headline)
+                            .frame(width: 28)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .accessibilityLabel(saved ? "Remove from saved loops" : "Save loop")
+
+                    Button {
+                        startRun(on: selected)
+                    } label: {
+                        Label("Start run", systemImage: "figure.run")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+                    .controlSize(.large)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.green)
-                .controlSize(.large)
             }
 
             distancePicker
@@ -320,6 +371,33 @@ struct ContentView: View {
                 .font(.title.bold().monospacedDigit())
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private func isSaved(_ loop: RunLoop) -> Bool {
+        savedLoops.contains { $0.id == loop.id }
+    }
+
+    private func toggleSaved(_ loop: RunLoop) {
+        if let existing = savedLoops.first(where: { $0.id == loop.id }) {
+            modelContext.delete(existing)
+        } else {
+            modelContext.insert(SavedLoop(loop: loop, startName: customStart?.name))
+        }
+        try? modelContext.save()
+        #if DEBUG
+        print("[saved] \(isSaved(loop) ? "removed" : "saved") \(loop.compassLabel) loop")
+        #endif
+    }
+
+    /// Show a saved loop on the map, selected and ready to run, starting from its own start.
+    private func open(_ saved: SavedLoop) {
+        let loop = saved.runLoop
+        guard let start = loop.coordinates.first else { return }
+        customStart = StartPoint(name: saved.startName ?? saved.name, coordinate: start)
+        loops = [loop]
+        selectedID = loop.id
+        message = nil
+        camera = .automatic
     }
 
     private func startRun(on loop: RunLoop) {

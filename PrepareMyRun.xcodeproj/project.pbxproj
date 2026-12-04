@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		008A532582C3079925C76097 /* SavedLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */; };
 		141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B129955629D42FAC6679CA /* StartPickerView.swift */; };
 		408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC452733657E32EF791996AF /* LoopFinder.swift */; };
 		5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */; };
@@ -15,6 +16,7 @@
 		938DAE5B2379D1139DE1C7D1 /* PrepareMyRunWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B5E53A68B1C329DE5A1D6EE8 /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */; };
 		B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */; };
+		BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */; };
 		C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */; };
 		CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D74AFFE5BDC546BAB18987 /* ContentView.swift */; };
 		D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */; };
@@ -49,7 +51,9 @@
 /* Begin PBXFileReference section */
 		1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAnalysis.swift; sourceTree = "<group>"; };
 		2F2F28B60CB8864099A61627 /* PrepareMyRun.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PrepareMyRun.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoop.swift; sourceTree = "<group>"; };
 		63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PrepareMyRunWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoopsView.swift; sourceTree = "<group>"; };
 		8400D9C48F4B6EED90778D4F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		91E6DBC05D1492A3A335E584 /* RunActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityWidget.swift; sourceTree = "<group>"; };
 		95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrepareMyRunApp.swift; sourceTree = "<group>"; };
@@ -87,6 +91,8 @@
 				E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */,
 				B833467FE34BCDC2E1333CA1 /* RunTracker.swift */,
 				EA6C433E76130B52314544C1 /* RunVoice.swift */,
+				60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */,
+				64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */,
 				F4B129955629D42FAC6679CA /* StartPickerView.swift */,
 			);
 			path = PrepareMyRun;
@@ -210,6 +216,8 @@
 				5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */,
 				650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */,
 				F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */,
+				008A532582C3079925C76097 /* SavedLoop.swift in Sources */,
+				BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */,
 				141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

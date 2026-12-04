@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 @main
 struct PrepareMyRunApp: App {
@@ -6,5 +7,6 @@ struct PrepareMyRunApp: App {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(for: SavedLoop.self)
     }
 }

@@ -2,7 +2,7 @@
 
 An iPhone app that finds running loops of a chosen distance (1 to 10 miles, including 5K and 10K) that start and end where you are, or at an address you choose.
 
-Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on.
+Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap the bookmark to save a loop you like; the bookmark at the top lists your saved loops, so you can run one again without a new search (swipe to rename or delete). Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on.
 
 ## Requirements
 
@@ -42,6 +42,8 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/PrepareMyRunApp.swift` | App entry point |
 | `PrepareMyRun/ContentView.swift` | Main screen: map, start bar, loop chips, Find button |
 | `PrepareMyRun/StartPickerView.swift` | Sheet for choosing the start: current location or a searched address |
+| `PrepareMyRun/SavedLoop.swift` | Saved loops, stored on the phone with SwiftData |
+| `PrepareMyRun/SavedLoopsView.swift` | Sheet listing saved loops: open, rename, delete |
 | `PrepareMyRun/AddressSearch.swift` | Type-ahead address and place suggestions, plus lookup of the chosen one |
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
@@ -90,6 +92,9 @@ Debug builds accept launch arguments, so a search can run without tapping:
 | `-startAddress "<place>"` | Look up the place and use it as the start |
 | `-targetMiles <n>` | Search for loops of this distance (also saved as the picker's choice) |
 | `-autoFind` | Start a loop search as soon as the app opens |
+| `-autoSave` | With `-autoFind`: save the first loop found |
+| `-openSaved` | Load the most recently saved loop |
+| `-showSaved` | Open the Saved Loops list |
 | `-autoRun` | With `-autoFind`: start a run on the first loop and print its points as `[run] points lat,lon …` |
 
 Each candidate loop is also printed to the console with its distance, reach, repeat percentage, and whether it was kept:
@@ -114,7 +119,7 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 
 - Near water or other barriers, some directions still fail even after retries, so a search there may find only a few loops.
 - A waypoint that lands at the end of a street can add a short dead-end spur.
-- Not yet shown: elevation gain, saved favorites, turn-by-turn directions.
+- Not yet shown: elevation gain, turn-by-turn directions.
 - Progress only counts once you reach the loop near its start. Joining it partway round won't register.
 
 To test a run in the simulator, launch with `-autoFind -autoRun`, then replay the printed points as movement (in zsh, `${=PTS}` splits them into separate arguments):

@@ -4,7 +4,8 @@ import CoreLocation
 
 /// One candidate running loop that starts and ends at the user's location.
 struct RunLoop: Identifiable {
-    let id = UUID()
+    /// Kept when a loop is saved and reopened, so it's recognized as saved.
+    var id = UUID()
     /// Compass direction (degrees) the loop heads out toward.
     let heading: Double
     let coordinates: [CLLocationCoordinate2D]
