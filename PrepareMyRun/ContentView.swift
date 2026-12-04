@@ -304,15 +304,12 @@ struct ContentView: View {
         let tracker = RunTracker(loop: loop)
         tracker.start()
         run = tracker
-        // Keep the screen on: location updates stop when the app is in the background.
-        UIApplication.shared.isIdleTimerDisabled = true
         camera = .userLocation(followsHeading: true, fallback: .automatic)
     }
 
     private func endRun() {
         run?.stop()
         run = nil
-        UIApplication.shared.isIdleTimerDisabled = false
         camera = .automatic
     }
 

@@ -17,6 +17,13 @@ targets:
     platform: iOS
     sources:
       - PrepareMyRun
+    info:
+      path: PrepareMyRun/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Keep tracking a run after the phone locks (with CLBackgroundActivitySession).
+        UIBackgroundModes: [location]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jflank.PrepareMyRun

@@ -43,6 +43,10 @@ final class RunTracker {
     private static let metersPerDegreeLat = 110_540.0
 
     private var updates: Task<Void, Never>?
+    /// Keeps location updates coming while the phone is locked or the app is
+    /// in the background, using only "While Using" permission. iOS shows the
+    /// blue location pill while it's active.
+    private var backgroundSession: CLBackgroundActivitySession?
 
     init(loop: RunLoop) {
         self.loop = loop
@@ -67,6 +71,8 @@ final class RunTracker {
     func start() {
         startedAt = Date()
         updates?.cancel()
+        // Must be created while the app is in the foreground.
+        backgroundSession = CLBackgroundActivitySession()
         updates = Task { [weak self] in
             do {
                 for try await update in CLLocationUpdate.liveUpdates(.fitness) {
@@ -82,6 +88,8 @@ final class RunTracker {
     func stop() {
         updates?.cancel()
         updates = nil
+        backgroundSession?.invalidate()
+        backgroundSession = nil
     }
 
     /// Matches one fix to the route and advances progress if it's on it.
