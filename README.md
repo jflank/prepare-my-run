@@ -2,7 +2,7 @@
 
 An iPhone app that finds running loops of a chosen distance (1 to 10 miles, including 5K and 10K) that start and end where you are, or at an address you choose.
 
-Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity.
+Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on.
 
 ## Requirements
 
@@ -46,6 +46,7 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
 | `PrepareMyRun/RunTracker.swift` | During a run, matches your location to the loop and tracks miles done/left |
+| `PrepareMyRun/RunVoice.swift` | Spoken cues and vibration during a run, including with the phone locked |
 | `PrepareMyRun/RunLiveActivity.swift` | Starts, updates and ends the run's Live Activity |
 | `Shared/RunActivityAttributes.swift` | The Live Activity's data, shared by the app and the widget extension |
 | `PrepareMyRunWidgets/` | Widget extension that draws the Live Activity (lock screen and Dynamic Island) |
@@ -113,7 +114,7 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 
 - Near water or other barriers, some directions still fail even after retries, so a search there may find only a few loops.
 - A waypoint that lands at the end of a street can add a short dead-end spur.
-- Not yet shown: elevation gain, saved favorites, turn-by-turn directions, off-route warnings.
+- Not yet shown: elevation gain, saved favorites, turn-by-turn directions.
 - Progress only counts once you reach the loop near its start. Joining it partway round won't register.
 
 To test a run in the simulator, launch with `-autoFind -autoRun`, then replay the printed points as movement (in zsh, `${=PTS}` splits them into separate arguments):

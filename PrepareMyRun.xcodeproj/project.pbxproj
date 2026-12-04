@@ -19,6 +19,7 @@
 		CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D74AFFE5BDC546BAB18987 /* ContentView.swift */; };
 		D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */; };
 		F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */; };
+		F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6C433E76130B52314544C1 /* RunVoice.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +59,7 @@
 		B833467FE34BCDC2E1333CA1 /* RunTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTracker.swift; sourceTree = "<group>"; };
 		C630A880EA253184F130275D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLiveActivity.swift; sourceTree = "<group>"; };
+		EA6C433E76130B52314544C1 /* RunVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunVoice.swift; sourceTree = "<group>"; };
 		EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressSearch.swift; sourceTree = "<group>"; };
 		F4B129955629D42FAC6679CA /* StartPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartPickerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -84,6 +86,7 @@
 				1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */,
 				E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */,
 				B833467FE34BCDC2E1333CA1 /* RunTracker.swift */,
+				EA6C433E76130B52314544C1 /* RunVoice.swift */,
 				F4B129955629D42FAC6679CA /* StartPickerView.swift */,
 			);
 			path = PrepareMyRun;
@@ -206,6 +209,7 @@
 				C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */,
 				5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */,
 				650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */,
+				F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */,
 				141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

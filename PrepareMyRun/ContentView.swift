@@ -11,6 +11,8 @@ struct ContentView: View {
     /// The loop distance to search for. Remembered between launches; in debug
     /// builds it can also be set with the launch argument `-targetMiles 5`.
     @AppStorage("targetMiles") private var targetMiles = 3.0
+    /// Spoken cues during a run (mile splits, off-route). Read by `RunVoice`.
+    @AppStorage(RunVoice.enabledKey) private var voiceCues = true
 
     // Start centered on the user's location; fall back to an automatic region
     // until a location fix arrives.
@@ -267,22 +269,42 @@ struct ContentView: View {
             if run.isFinished {
                 Text("Loop complete")
                     .font(.title2.bold())
+            } else if run.isOffRoute {
+                Label("Off route · head back to the loop", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(.orange, in: .rect(cornerRadius: 12))
             }
             HStack {
                 runStat("Done", meters: run.progress)
                 Divider().frame(height: 44)
                 runStat("Left", meters: run.remaining)
             }
-            Button(role: .destructive) {
-                endRun()
-            } label: {
-                Text(run.isFinished ? "Finish" : "End run")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
+            HStack(spacing: 12) {
+                Button {
+                    voiceCues.toggle()
+                } label: {
+                    Image(systemName: voiceCues ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                        .font(.headline)
+                        .frame(width: 28)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityLabel(voiceCues ? "Mute voice cues" : "Turn on voice cues")
+
+                Button(role: .destructive) {
+                    endRun()
+                } label: {
+                    Text(run.isFinished ? "Finish" : "End run")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(run.isFinished ? .green : .red)
+                .controlSize(.large)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(run.isFinished ? .green : .red)
-            .controlSize(.large)
         }
         .padding()
         .background(.thinMaterial, in: .rect(cornerRadius: 20))

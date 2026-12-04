@@ -21,6 +21,14 @@ final class RunTracker {
     static let lookBehind: CLLocationDistance = 30
     /// Within this of the end counts as finished.
     static let finishDistance: CLLocationDistance = 25
+    /// Parts of the route this close to each other count as the same street
+    /// when choosing which one a fix belongs to.
+    static let sameStreetTolerance: CLLocationDistance = 15
+    /// Back within this of the route clears an off-route warning. Lower than
+    /// `maxMatchDistance` so the warning doesn't flicker at the edge.
+    static let backOnRouteDistance: CLLocationDistance = 30
+    /// Fixes in a row beyond `maxMatchDistance` before warning (one bad fix isn't enough).
+    static let offRouteFixesNeeded = 2
 
     let loop: RunLoop
     /// Length of the loop's line, in meters.
@@ -31,6 +39,9 @@ final class RunTracker {
     /// Distance from the latest fix to the nearest point on the route ahead, if known.
     private(set) var distanceFromRoute: CLLocationDistance?
     private(set) var startedAt = Date()
+
+    /// True after the runner has strayed from the loop, until they're back on it.
+    private(set) var isOffRoute = false
 
     var remaining: CLLocationDistance { max(totalDistance - progress, 0) }
     var isFinished: Bool { remaining <= Self.finishDistance }
@@ -49,6 +60,13 @@ final class RunTracker {
     private var backgroundSession: CLBackgroundActivitySession?
     /// Miles done and left on the lock screen and in the Dynamic Island.
     private let liveActivity = RunLiveActivity()
+    private let voice = RunVoice()
+    /// Off-route warnings only start once the runner has reached the loop.
+    private var hasJoinedRoute = false
+    private var offRouteFixes = 0
+    /// Whole miles already announced.
+    private var announcedMiles = 0
+    private var announcedFinish = false
 
     init(loop: RunLoop) {
         self.loop = loop
@@ -94,6 +112,7 @@ final class RunTracker {
         backgroundSession?.invalidate()
         backgroundSession = nil
         liveActivity.end()
+        voice.stop()
     }
 
     /// Matches one fix to the route and advances progress if it's on it.
@@ -106,8 +125,8 @@ final class RunTracker {
         let windowStart = progress - Self.lookBehind
         let windowEnd = progress + Self.lookAhead
 
-        var bestDistance = Double.infinity
-        var bestAlong = progress
+        // Nearest point on each segment in the window: (distance from fix, distance along route).
+        var candidates: [(distance: Double, along: Double)] = []
         for i in 0..<(points.count - 1) {
             // Skip segments entirely outside the window.
             if cumulative[i + 1] < windowStart { continue }
@@ -120,18 +139,71 @@ final class RunTracker {
             let along = cumulative[i] + t * segmentLength
             guard along >= windowStart, along <= windowEnd else { continue }
 
-            let d = Self.length(p - (a + ab * t))
-            if d < bestDistance {
-                bestDistance = d
-                bestAlong = along
-            }
+            candidates.append((Self.length(p - (a + ab * t)), along))
         }
+
+        // Where the loop runs along the same street twice (a dead-end spur, an
+        // out-and-back), the fix is equally close to both passes. Take the
+        // earliest, so progress doesn't skip ahead to the way back.
+        let bestDistance = candidates.map(\.distance).min() ?? .infinity
+        let bestAlong = candidates
+            .filter { $0.distance <= bestDistance + Self.sameStreetTolerance }
+            .map(\.along)
+            .min() ?? progress
 
         distanceFromRoute = bestDistance.isFinite ? bestDistance : nil
         if bestDistance <= Self.maxMatchDistance {
             progress = min(max(progress, bestAlong), totalDistance)
+            hasJoinedRoute = true
         }
-        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished)
+        checkOffRoute(distance: bestDistance)
+        announceProgress()
+        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished, isOffRoute: isOffRoute)
+    }
+
+    private func checkOffRoute(distance: CLLocationDistance) {
+        guard hasJoinedRoute, !isFinished else {
+            isOffRoute = false
+            return
+        }
+        if distance > Self.maxMatchDistance {
+            offRouteFixes += 1
+            if !isOffRoute, offRouteFixes >= Self.offRouteFixesNeeded {
+                isOffRoute = true
+                #if DEBUG
+                print(String(format: "[run] off route at %.2f mi, %.0f m from the loop", miles(progress), distance))
+                #endif
+                voice.buzz()
+                voice.say("Off route. Head back to the loop.")
+            }
+        } else {
+            offRouteFixes = 0
+            if isOffRoute, distance <= Self.backOnRouteDistance {
+                isOffRoute = false
+                voice.say("Back on route.")
+            }
+        }
+    }
+
+    /// "1 mile done, 2 to go" at each whole mile, then "Loop complete".
+    private func announceProgress() {
+        if isFinished {
+            if !announcedFinish {
+                announcedFinish = true
+                voice.say("Loop complete. \(Self.spokenMiles(miles(totalDistance))). Nice run!")
+            }
+            return
+        }
+        let wholeMiles = Int(miles(progress))
+        guard wholeMiles > announcedMiles else { return }
+        announcedMiles = wholeMiles
+        voice.say("\(Self.spokenMiles(Double(wholeMiles))) done, \(Self.spokenMiles(miles(remaining))) to go.")
+    }
+
+    /// "1 mile", "2 miles", "1.5 miles": one decimal at most, for speaking.
+    static func spokenMiles(_ miles: Double) -> String {
+        let rounded = (miles * 10).rounded() / 10
+        return "\(rounded.formatted()) \(rounded == 1 ? "mile" : "miles")"
     }
 
     private func miles(_ meters: CLLocationDistance) -> Double {

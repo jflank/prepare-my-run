@@ -30,14 +30,12 @@ struct RunActivityWidget: Widget {
                         .tint(.green)
                 }
             } compactLeading: {
-                Image(systemName: state.isFinished ? "checkmark.circle.fill" : "figure.run")
-                    .foregroundStyle(.green)
+                StatusIcon(state: state)
             } compactTrailing: {
                 Text("\(state.leftMiles, format: .number.precision(.fractionLength(2))) mi")
                     .monospacedDigit()
             } minimal: {
-                Image(systemName: state.isFinished ? "checkmark.circle.fill" : "figure.run")
-                    .foregroundStyle(.green)
+                StatusIcon(state: state)
             }
         }
     }
@@ -50,12 +48,9 @@ private struct LockScreenView: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Label(
-                    state.isFinished ? "Loop complete" : "\(attributes.directionLabel) loop · \(attributes.totalMiles.formatted(.number.precision(.fractionLength(1)))) mi",
-                    systemImage: state.isFinished ? "checkmark.circle.fill" : "figure.run"
-                )
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.green)
+                Label(title, systemImage: StatusIcon.symbol(for: state))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(StatusIcon.color(for: state))
                 Spacer()
             }
             HStack {
@@ -68,6 +63,31 @@ private struct LockScreenView: View {
         }
         .padding()
         .foregroundStyle(.white)
+    }
+
+    private var title: String {
+        if state.isFinished { return "Loop complete" }
+        if state.isOffRoute { return "Off route · head back to the loop" }
+        return "\(attributes.directionLabel) loop · \(attributes.totalMiles.formatted(.number.precision(.fractionLength(1)))) mi"
+    }
+}
+
+private struct StatusIcon: View {
+    let state: RunActivityAttributes.ContentState
+
+    var body: some View {
+        Image(systemName: Self.symbol(for: state))
+            .foregroundStyle(Self.color(for: state))
+    }
+
+    static func symbol(for state: RunActivityAttributes.ContentState) -> String {
+        if state.isFinished { return "checkmark.circle.fill" }
+        if state.isOffRoute { return "exclamationmark.triangle.fill" }
+        return "figure.run"
+    }
+
+    static func color(for state: RunActivityAttributes.ContentState) -> Color {
+        state.isOffRoute && !state.isFinished ? .orange : .green
     }
 }
 

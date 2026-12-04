@@ -5,7 +5,7 @@
 - [x] **Distance picker.** Choose the loop distance instead of a fixed 3 miles.
 - [x] **Retry failed directions at a nearby angle.** When a direction misses the distance or reach rule, try ±20° before giving up, so searches return more loops.
 - [x] **Keep tracking when the phone is locked.** Background location (`allowsBackgroundLocationUpdates` / `CLBackgroundActivitySession`), plus a Live Activity on the lock screen showing miles done and left.
-- [ ] **Off-route warnings and spoken cues.** Buzz or speak when you're more than ~40 m off the loop; announce mile splits ("1 mile done, 2 to go").
+- [x] **Off-route warnings and spoken cues.** Buzz or speak when you're more than ~40 m off the loop; announce mile splits ("1 mile done, 2 to go").
 - [ ] **Save favorite loops.** Store a loop's route and details (SwiftData) and add a Saved list, so a good loop doesn't need another search.
 
 ## Later

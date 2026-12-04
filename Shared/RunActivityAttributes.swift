@@ -11,6 +11,8 @@ struct RunActivityAttributes: ActivityAttributes {
         /// Miles still to go.
         var leftMiles: Double
         var isFinished: Bool
+        /// The runner has strayed from the loop.
+        var isOffRoute = false
 
         var fractionDone: Double {
             let total = doneMiles + leftMiles

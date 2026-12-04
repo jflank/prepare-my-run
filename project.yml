@@ -25,8 +25,9 @@ targets:
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        # Keep tracking a run after the phone locks (with CLBackgroundActivitySession).
-        UIBackgroundModes: [location]
+        # location: keep tracking a run after the phone locks (with CLBackgroundActivitySession).
+        # audio: speak mile splits and off-route warnings while locked.
+        UIBackgroundModes: [location, audio]
         # Miles done/left on the lock screen during a run.
         NSSupportsLiveActivities: true
     settings:
