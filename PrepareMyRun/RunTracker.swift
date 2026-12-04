@@ -47,6 +47,8 @@ final class RunTracker {
     /// in the background, using only "While Using" permission. iOS shows the
     /// blue location pill while it's active.
     private var backgroundSession: CLBackgroundActivitySession?
+    /// Miles done and left on the lock screen and in the Dynamic Island.
+    private let liveActivity = RunLiveActivity()
 
     init(loop: RunLoop) {
         self.loop = loop
@@ -73,6 +75,7 @@ final class RunTracker {
         updates?.cancel()
         // Must be created while the app is in the foreground.
         backgroundSession = CLBackgroundActivitySession()
+        liveActivity.start(totalMiles: miles(totalDistance), directionLabel: loop.compassLabel)
         updates = Task { [weak self] in
             do {
                 for try await update in CLLocationUpdate.liveUpdates(.fitness) {
@@ -90,6 +93,7 @@ final class RunTracker {
         updates = nil
         backgroundSession?.invalidate()
         backgroundSession = nil
+        liveActivity.end()
     }
 
     /// Matches one fix to the route and advances progress if it's on it.
@@ -127,6 +131,11 @@ final class RunTracker {
         if bestDistance <= Self.maxMatchDistance {
             progress = min(max(progress, bestAlong), totalDistance)
         }
+        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished)
+    }
+
+    private func miles(_ meters: CLLocationDistance) -> Double {
+        meters / LoopFinder.metersPerMile
     }
 
     private func project(_ c: CLLocationCoordinate2D) -> SIMD2<Double> {

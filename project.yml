@@ -17,6 +17,9 @@ targets:
     platform: iOS
     sources:
       - PrepareMyRun
+      - Shared
+    dependencies:
+      - target: PrepareMyRunWidgets
     info:
       path: PrepareMyRun/Info.plist
       properties:
@@ -24,6 +27,8 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         # Keep tracking a run after the phone locks (with CLBackgroundActivitySession).
         UIBackgroundModes: [location]
+        # Miles done/left on the lock screen during a run.
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jflank.PrepareMyRun
@@ -35,3 +40,25 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"
+
+  PrepareMyRunWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - PrepareMyRunWidgets
+      - Shared
+    info:
+      path: PrepareMyRunWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Prepare My Run
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jflank.PrepareMyRun.Widgets
+        DEVELOPMENT_TEAM: NYQ68M29ZV
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
