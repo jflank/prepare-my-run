@@ -98,6 +98,7 @@ struct SavedLoopsView: View {
         let miles = saved.miles.formatted(.number.precision(.fractionLength(2)))
         let reach = (saved.reach / LoopFinder.metersPerMile).formatted(.number.precision(.fractionLength(1)))
         let date = saved.savedAt.formatted(date: .abbreviated, time: .omitted)
-        return "\(miles) mi · reaches \(reach) mi · saved \(date)"
+        let climb = saved.elevationGain.map { " · ↑ \(ElevationService.feetLabel($0))" } ?? ""
+        return "\(miles) mi\(climb) · reaches \(reach) mi · saved \(date)"
     }
 }

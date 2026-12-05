@@ -12,6 +12,8 @@ struct RunLoop: Identifiable {
     /// Real walking distance along the route, in meters.
     let distance: CLLocationDistance
     let metrics: RouteMetrics
+    /// Total climb in meters, once looked up (only with the elevation setting on).
+    var elevationGain: CLLocationDistance?
 
     var miles: Double { distance / LoopFinder.metersPerMile }
     var reachMiles: Double { metrics.reach / LoopFinder.metersPerMile }

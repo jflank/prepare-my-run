@@ -19,6 +19,7 @@
 		BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */; };
 		C20D5B8BE7E28536074945CD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */; };
 		C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */; };
+		C95BC6DA32A5218246353E74 /* ElevationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */; };
 		CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D74AFFE5BDC546BAB18987 /* ContentView.swift */; };
 		D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */; };
 		F2A51C3FD1D07EB3BDE38AB6 /* DeadEndRemover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */; };
@@ -64,6 +65,7 @@
 		A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityAttributes.swift; sourceTree = "<group>"; };
 		AC452733657E32EF791996AF /* LoopFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopFinder.swift; sourceTree = "<group>"; };
 		B833467FE34BCDC2E1333CA1 /* RunTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTracker.swift; sourceTree = "<group>"; };
+		BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevationService.swift; sourceTree = "<group>"; };
 		C630A880EA253184F130275D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLiveActivity.swift; sourceTree = "<group>"; };
@@ -89,6 +91,7 @@
 				EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */,
 				95D74AFFE5BDC546BAB18987 /* ContentView.swift */,
 				9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */,
+				BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */,
 				8400D9C48F4B6EED90778D4F /* Info.plist */,
 				AC452733657E32EF791996AF /* LoopFinder.swift */,
 				95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */,
@@ -216,6 +219,7 @@
 				D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */,
 				CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */,
 				F2A51C3FD1D07EB3BDE38AB6 /* DeadEndRemover.swift in Sources */,
+				C95BC6DA32A5218246353E74 /* ElevationService.swift in Sources */,
 				408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */,
 				F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */,
 				B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */,

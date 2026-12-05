@@ -10,7 +10,7 @@
 
 ## Later
 
-- [ ] **Elevation gain** for each loop (flat vs. hilly).
+- [x] **Elevation gain** for each loop (flat vs. hilly), via Open-Meteo, opt-in.
 - [x] **Join the loop partway round.** Start counting progress from wherever you first match the route, not only near the start.
 - [x] **Trim dead-end spurs (optional).** A setting, off by default, cuts out short out-and-back stubs.
 - [ ] **Log runs to Apple Health** as a workout with distance and route (HealthKit).

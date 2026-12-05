@@ -15,6 +15,7 @@ struct ContentView: View {
     /// Spoken cues during a run (mile splits, off-route). Read by `RunVoice`.
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
+    @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @State private var showingSettings = false
 
     // Start centered on the user's location; fall back to an automatic region
@@ -80,6 +81,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
+        }
+        .onChange(of: showElevation) {
+            // Turned on with loops already showing: look theirs up too.
+            loops.forEach(lookUpElevation)
         }
         .sheet(isPresented: $showingSavedLoops) {
             SavedLoopsView { saved in
@@ -234,7 +239,7 @@ struct ContentView: View {
             }
 
             if let selected = loops.first(where: { $0.id == selectedID }) {
-                Text("Gets \(selected.reachMiles, format: .number.precision(.fractionLength(1))) mi from start · \(selected.metrics.repeatedFraction, format: .percent.precision(.fractionLength(0))) retraced")
+                Text(details(selected))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -411,6 +416,7 @@ struct ContentView: View {
         customStart = StartPoint(name: saved.startName ?? saved.name, coordinate: start)
         loops = [loop]
         selectedID = loop.id
+        lookUpElevation(for: loop)
         message = nil
         camera = .automatic
     }
@@ -428,6 +434,42 @@ struct ContentView: View {
         camera = .automatic
     }
 
+    private func details(_ loop: RunLoop) -> String {
+        var parts = [
+            "Gets \(loop.reachMiles.formatted(.number.precision(.fractionLength(1)))) mi from start",
+            "\(loop.metrics.repeatedFraction.formatted(.percent.precision(.fractionLength(0)))) retraced",
+        ]
+        if let gain = loop.elevationGain {
+            parts.append("\(ElevationService.feetLabel(gain)) climb")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Looks up a loop's elevation gain (if that setting is on) and fills it in.
+    private func lookUpElevation(for loop: RunLoop) {
+        guard showElevation, loop.elevationGain == nil else { return }
+        Task {
+            do {
+                let gain = try await ElevationService.elevationGain(along: loop.coordinates)
+                if let index = loops.firstIndex(where: { $0.id == loop.id }) {
+                    loops[index].elevationGain = gain
+                }
+                // Keep it with the saved copy too, if there is one.
+                if let saved = savedLoops.first(where: { $0.id == loop.id }), saved.elevationGain == nil {
+                    saved.elevationGain = gain
+                    try? modelContext.save()
+                }
+                #if DEBUG
+                print("[elevation] \(loop.compassLabel) \(ElevationService.feetLabel(gain)) climb")
+                #endif
+            } catch {
+                #if DEBUG
+                print("[elevation] lookup failed: \(error.localizedDescription)")
+                #endif
+            }
+        }
+    }
+
     private func loopChip(_ loop: RunLoop, color: Color) -> some View {
         let isSelected = loop.id == selectedID
         return Button {
@@ -439,6 +481,11 @@ struct ContentView: View {
                     .frame(width: 10, height: 10)
                 Text("\(loop.compassLabel) · \(loop.miles, format: .number.precision(.fractionLength(2))) mi")
                     .font(.subheadline.monospacedDigit())
+                if let gain = loop.elevationGain {
+                    Text("↑ \(ElevationService.feetLabel(gain))")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -489,6 +536,7 @@ struct ContentView: View {
         do {
             try await finder.findLoops(from: start) { loop in
                 loops.append(loop)
+                lookUpElevation(for: loop)
                 camera = .automatic   // zoom to fit the loops found so far
             }
             if loops.isEmpty {

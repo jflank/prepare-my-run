@@ -19,6 +19,8 @@ final class SavedLoop {
     /// Farthest straight-line distance from the start, in meters.
     var reach: Double
     var repeatedFraction: Double
+    /// Total climb in meters, if it was looked up before saving.
+    var elevationGain: Double?
     // Stored as two plain arrays; CLLocationCoordinate2D isn't Codable.
     var latitudes: [Double]
     var longitudes: [Double]
@@ -32,6 +34,7 @@ final class SavedLoop {
         distance = loop.distance
         reach = loop.metrics.reach
         repeatedFraction = loop.metrics.repeatedFraction
+        elevationGain = loop.elevationGain
         latitudes = loop.coordinates.map(\.latitude)
         longitudes = loop.coordinates.map(\.longitude)
     }
@@ -49,7 +52,8 @@ final class SavedLoop {
             heading: heading,
             coordinates: coordinates,
             distance: distance,
-            metrics: RouteMetrics(repeatedFraction: repeatedFraction, reach: reach)
+            metrics: RouteMetrics(repeatedFraction: repeatedFraction, reach: reach),
+            elevationGain: elevationGain
         )
     }
 }

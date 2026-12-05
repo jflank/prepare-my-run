@@ -2,7 +2,7 @@
 
 An iPhone app that finds running loops of a chosen distance (1 to 10 miles, including 5K and 10K) that start and end where you are, or at an address you choose.
 
-Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start and how much of it retraces itself. Tap the bookmark to save a loop you like; the bookmark at the top lists your saved loops, so you can run one again without a new search (swipe to rename or delete). Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. You don't have to begin at the start: join the loop anywhere and it counts a full lap from there, finishing where you joined. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on.
+Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start, how much of it retraces itself, and (with **Show elevation gain** on in Settings) how much it climbs. Tap the bookmark to save a loop you like; the bookmark at the top lists your saved loops, so you can run one again without a new search (swipe to rename or delete). Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. You don't have to begin at the start: join the loop anywhere and it counts a full lap from there, finishing where you joined. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Pick a distance, tap **Find loops**, and the app draws several candidate routes 
 - **iOS 18** or later (iPhone, portrait)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen), only if you add, remove, or rename source files: `brew install xcodegen`
 
-No API keys are needed. Maps, search, and walking directions all come from Apple's MapKit.
+No API keys are needed. Maps, search, and walking directions all come from Apple's MapKit. Elevation gain is optional (off by default) and comes from the free [Open-Meteo elevation API](https://open-meteo.com/en/docs/elevation-api); turning it on in Settings sends points along each loop to Open-Meteo.
 
 ## Getting started
 
@@ -48,6 +48,7 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
 | `PrepareMyRun/DeadEndRemover.swift` | Optionally cuts dead-end spurs (up a street and straight back) out of a route |
 | `PrepareMyRun/SettingsView.swift` | Settings sheet (gear button) |
+| `PrepareMyRun/ElevationService.swift` | Looks up a loop's elevation gain from Open-Meteo (only when enabled in Settings) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
 | `PrepareMyRun/RunTracker.swift` | During a run, matches your location to the loop and tracks miles done/left |
 | `PrepareMyRun/RunVoice.swift` | Spoken cues and vibration during a run, including with the phone locked |
@@ -93,6 +94,7 @@ Debug builds accept launch arguments, so a search can run without tapping:
 | Argument | Effect |
 |---|---|
 | `-startAddress "<place>"` | Look up the place and use it as the start |
+| `-showElevation YES` | Turn on elevation gain lookups (saved as the setting) |
 | `-removeDeadEnds YES` | Turn on dead-end removal (saved as the setting) |
 | `-targetMiles <n>` | Search for loops of this distance (also saved as the picker's choice) |
 | `-autoFind` | Start a loop search as soon as the app opens |
@@ -123,7 +125,8 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 
 - Near water or other barriers, some directions still fail even after retries, so a search there may find only a few loops.
 - A waypoint that lands at the end of a street can add a short dead-end spur, unless **Remove dead ends** is on.
-- Not yet shown: elevation gain, turn-by-turn directions.
+- Not yet shown: turn-by-turn directions.
+- Elevation gain is an estimate from ~90 m-resolution terrain data, sampled every 50 m and smoothed. Open-Meteo limits how many points can be looked up per minute, so on long loops some gains can take a minute to appear.
 - If you join a loop partway round, you're expected to run it in its usual direction. Running it backward isn't tracked.
 
 To test a run in the simulator, launch with `-autoFind -autoRun`, then replay the printed points as movement (in zsh, `${=PTS}` splits them into separate arguments):
