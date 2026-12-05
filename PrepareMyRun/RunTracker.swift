@@ -9,6 +9,10 @@ import Observation
 /// the loop runs twice (out-and-back sections, and the finish passing the
 /// start), a fix is only matched against the part of the route a little behind
 /// to a little ahead of the current progress, so it can't jump to the other side.
+///
+/// The runner can join the loop anywhere: until they first reach it, a fix is
+/// matched against the whole route, and if they join partway round, the loop
+/// is re-cut to start and finish at that spot.
 @Observable
 @MainActor
 final class RunTracker {
@@ -32,7 +36,7 @@ final class RunTracker {
 
     let loop: RunLoop
     /// Length of the loop's line, in meters.
-    let totalDistance: CLLocationDistance
+    private(set) var totalDistance: CLLocationDistance
 
     /// Meters covered along the route so far. Never goes backward.
     private(set) var progress: CLLocationDistance = 0
@@ -46,9 +50,13 @@ final class RunTracker {
     var remaining: CLLocationDistance { max(totalDistance - progress, 0) }
     var isFinished: Bool { remaining <= Self.finishDistance }
 
-    private let points: [SIMD2<Double>]
+    /// Joining this far or more from the loop's start re-cuts the loop to
+    /// start and finish where the runner joined.
+    static let joinPartwayDistance: CLLocationDistance = 50
+
+    private var points: [SIMD2<Double>]
     /// `cumulative[i]` is the route distance from the start to `points[i]`.
-    private let cumulative: [Double]
+    private var cumulative: [Double]
     private let origin: CLLocationCoordinate2D
     private let metersPerDegreeLon: Double
     private static let metersPerDegreeLat = 110_540.0
@@ -75,16 +83,39 @@ final class RunTracker {
         metersPerDegreeLon = 111_320.0 * cos(origin.latitude * .pi / 180)
 
         let lonScale = metersPerDegreeLon
-        points = loop.coordinates.map {
+        let points = loop.coordinates.map {
             SIMD2(($0.longitude - origin.longitude) * lonScale,
                   ($0.latitude - origin.latitude) * Self.metersPerDegreeLat)
         }
-        var cumulative: [Double] = [0]
-        for (a, b) in zip(points, points.dropFirst()) {
-            cumulative.append(cumulative.last! + Self.length(b - a))
-        }
+        let cumulative = Self.cumulativeDistances(points)
+        self.points = points
         self.cumulative = cumulative
         totalDistance = cumulative.last ?? 0
+    }
+
+    private static func cumulativeDistances(_ points: [SIMD2<Double>]) -> [Double] {
+        var cumulative: [Double] = [0]
+        for (a, b) in zip(points, points.dropFirst()) {
+            cumulative.append(cumulative.last! + length(b - a))
+        }
+        return cumulative
+    }
+
+    /// Re-cuts the loop so it starts and finishes `along` meters into the
+    /// original route: that point, on round to the original start, then on
+    /// back to that point.
+    private func restart(at along: Double) {
+        guard let i = cumulative.lastIndex(where: { $0 <= along }), i < points.count - 1 else { return }
+        let segmentLength = cumulative[i + 1] - cumulative[i]
+        let t = segmentLength > 0 ? (along - cumulative[i]) / segmentLength : 0
+        let joinPoint = points[i] + (points[i + 1] - points[i]) * t
+        // The loop's first and last points are both the start, so skip the first.
+        points = [joinPoint] + points[(i + 1)...] + points[1..<(i + 1)] + [joinPoint]
+        cumulative = Self.cumulativeDistances(points)
+        totalDistance = cumulative.last ?? 0
+        #if DEBUG
+        print(String(format: "[run] joined the loop %.2f mi in; it now starts and finishes there", miles(along)))
+        #endif
     }
 
     /// Starts listening for location fixes. Call `stop()` to end.
@@ -122,8 +153,9 @@ final class RunTracker {
         guard points.count > 1 else { return }
 
         let p = project(location.coordinate)
-        let windowStart = progress - Self.lookBehind
-        let windowEnd = progress + Self.lookAhead
+        // Until the runner reaches the loop, any part of it is fair game.
+        let windowStart = hasJoinedRoute ? progress - Self.lookBehind : -.infinity
+        let windowEnd = hasJoinedRoute ? progress + Self.lookAhead : .infinity
 
         // Nearest point on each segment in the window: (distance from fix, distance along route).
         var candidates: [(distance: Double, along: Double)] = []
@@ -153,9 +185,20 @@ final class RunTracker {
 
         distanceFromRoute = bestDistance.isFinite ? bestDistance : nil
         if bestDistance <= Self.maxMatchDistance {
+            if !hasJoinedRoute {
+                hasJoinedRoute = true
+                if bestAlong >= Self.joinPartwayDistance {
+                    restart(at: bestAlong)
+                    progress = 0
+                    return finishUpdate(distance: bestDistance)
+                }
+            }
             progress = min(max(progress, bestAlong), totalDistance)
-            hasJoinedRoute = true
         }
+        finishUpdate(distance: bestDistance)
+    }
+
+    private func finishUpdate(distance bestDistance: CLLocationDistance) {
         checkOffRoute(distance: bestDistance)
         announceProgress()
         liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished, isOffRoute: isOffRoute)

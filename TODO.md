@@ -11,6 +11,6 @@
 ## Later
 
 - [ ] **Elevation gain** for each loop (flat vs. hilly).
-- [ ] **Join the loop partway round.** Start counting progress from wherever you first match the route, not only near the start.
+- [x] **Join the loop partway round.** Start counting progress from wherever you first match the route, not only near the start.
 - [ ] **Trim dead-end spurs.** Detect short out-and-back stubs and nudge that waypoint.
 - [ ] **Log runs to Apple Health** as a workout with distance and route (HealthKit).
