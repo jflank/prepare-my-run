@@ -12,5 +12,5 @@
 
 - [ ] **Elevation gain** for each loop (flat vs. hilly).
 - [x] **Join the loop partway round.** Start counting progress from wherever you first match the route, not only near the start.
-- [ ] **Trim dead-end spurs.** Detect short out-and-back stubs and nudge that waypoint.
+- [x] **Trim dead-end spurs (optional).** A setting, off by default, cuts out short out-and-back stubs.
 - [ ] **Log runs to Apple Health** as a workout with distance and route (HealthKit).

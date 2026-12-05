@@ -14,6 +14,8 @@ struct ContentView: View {
     @AppStorage("targetMiles") private var targetMiles = 3.0
     /// Spoken cues during a run (mile splits, off-route). Read by `RunVoice`.
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
+    @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
+    @State private var showingSettings = false
 
     // Start centered on the user's location; fall back to an automatic region
     // until a location fix arrives.
@@ -75,6 +77,9 @@ struct ContentView: View {
             } else {
                 controlPanel
             }
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
         }
         .sheet(isPresented: $showingSavedLoops) {
             SavedLoopsView { saved in
@@ -178,6 +183,16 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .foregroundStyle(.blue)
             .accessibilityLabel("Saved loops")
+
+            Button {
+                showingSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.blue)
+            .accessibilityLabel("Settings")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -467,7 +482,7 @@ struct ContentView: View {
             return
         }
 
-        let finder = LoopFinder(targetMiles: targetMiles)
+        let finder = LoopFinder(targetMiles: targetMiles, removeDeadEnds: removeDeadEnds)
         finder.onWaiting = { waiting in
             message = waiting ? "Apple Maps asked us to slow down — waiting a moment…" : nil
         }

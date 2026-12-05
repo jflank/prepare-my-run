@@ -76,8 +76,12 @@ final class LoopFinder {
     /// updated from real routes as we go.
     private var detourFactor = 1.3
 
-    init(targetMiles: Double) {
+    /// Cut dead-end spurs out of each route (see `DeadEndRemover`).
+    let removeDeadEnds: Bool
+
+    init(targetMiles: Double, removeDeadEnds: Bool = false) {
         targetDistance = targetMiles * Self.metersPerMile
+        self.removeDeadEnds = removeDeadEnds
     }
 
     /// Finds loops in several directions, calling `onLoop` as each one is found.
@@ -181,6 +185,16 @@ final class LoopFinder {
             let route = try await walkingRoute(from: from, to: to)
             distance += route.distance
             coordinates += route.polyline.coordinates
+        }
+        if removeDeadEnds {
+            let trimmed = DeadEndRemover.removeSpurs(from: coordinates)
+            #if DEBUG
+            if trimmed.spurCount > 0 {
+                print(String(format: "[loop] removed %d dead end(s), %.0f m", trimmed.spurCount, trimmed.removedDistance))
+            }
+            #endif
+            coordinates = trimmed.coordinates
+            distance -= trimmed.removedDistance
         }
         return RunLoop(
             heading: heading,

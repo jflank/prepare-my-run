@@ -46,6 +46,8 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/SavedLoopsView.swift` | Sheet listing saved loops: open, rename, delete |
 | `PrepareMyRun/AddressSearch.swift` | Type-ahead address and place suggestions, plus lookup of the chosen one |
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
+| `PrepareMyRun/DeadEndRemover.swift` | Optionally cuts dead-end spurs (up a street and straight back) out of a route |
+| `PrepareMyRun/SettingsView.swift` | Settings sheet (gear button) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
 | `PrepareMyRun/RunTracker.swift` | During a run, matches your location to the loop and tracks miles done/left |
 | `PrepareMyRun/RunVoice.swift` | Spoken cues and vibration during a run, including with the phone locked |
@@ -66,7 +68,8 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
    - gets at least 25% of the target distance away from the start (0.75 mi for a 3-mile run), so it isn't just circling near home.
 
    Retracing is reported but never counted against a loop. An out-and-back to a good destination is fine.
-6. **Retry nearby.** If a direction produces no usable loop, the app tries 20° to one side, then the other, and keeps the first that passes. A slightly different angle often gets around the water, park or dead end that broke it.
+6. **Dead ends (optional).** With **Remove dead ends** on in Settings, stretches where a route runs up a street and turns straight back (20–400 m each way) are cut out before measuring, and step 4 re-tunes the loop to make up the distance. Off by default, since running to the end of a street and back can be nice.
+7. **Retry nearby.** If a direction produces no usable loop, the app tries 20° to one side, then the other, and keeps the first that passes. A slightly different angle often gets around the water, park or dead end that broke it.
 
 ### Tuning knobs (`LoopFinder.swift`)
 
@@ -90,6 +93,7 @@ Debug builds accept launch arguments, so a search can run without tapping:
 | Argument | Effect |
 |---|---|
 | `-startAddress "<place>"` | Look up the place and use it as the start |
+| `-removeDeadEnds YES` | Turn on dead-end removal (saved as the setting) |
 | `-targetMiles <n>` | Search for loops of this distance (also saved as the picker's choice) |
 | `-autoFind` | Start a loop search as soon as the app opens |
 | `-autoSave` | With `-autoFind`: save the first loop found |
@@ -118,7 +122,7 @@ xcrun simctl launch --console-pty booted com.jflank.PrepareMyRun -startAddress "
 ## Known limitations and ideas
 
 - Near water or other barriers, some directions still fail even after retries, so a search there may find only a few loops.
-- A waypoint that lands at the end of a street can add a short dead-end spur.
+- A waypoint that lands at the end of a street can add a short dead-end spur, unless **Remove dead ends** is on.
 - Not yet shown: elevation gain, turn-by-turn directions.
 - If you join a loop partway round, you're expected to run it in its usual direction. Running it backward isn't tracked.
 
