@@ -4,6 +4,7 @@ import SwiftUI
 enum SettingsKey {
     static let removeDeadEnds = "removeDeadEnds"
     static let showElevation = "showElevation"
+    static let logToHealth = "logToHealth"
 }
 
 struct SettingsView: View {
@@ -12,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
+    @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
 
     var body: some View {
         NavigationStack {
@@ -36,6 +38,19 @@ struct SettingsView: View {
                     Text("During a run")
                 } footer: {
                     Text("Announce each mile, and say when you're off route. The phone still buzzes when you're off route if this is off.")
+                }
+
+                if HealthLogger.isAvailable {
+                    Section {
+                        Toggle("Log runs to Apple Health", isOn: $logToHealth)
+                    } footer: {
+                        Text("Save each run as an outdoor running workout with its distance and route. To change what the app may write, go to the Health app: Profile → Apps → Prepare My Run.")
+                    }
+                }
+            }
+            .onChange(of: logToHealth) {
+                if logToHealth {
+                    Task { await HealthLogger.requestAuthorization() }
                 }
             }
             .navigationTitle("Settings")

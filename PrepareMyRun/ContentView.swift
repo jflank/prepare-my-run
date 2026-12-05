@@ -16,6 +16,7 @@ struct ContentView: View {
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
+    @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
     @State private var showingSettings = false
 
     // Start centered on the user's location; fall back to an automatic region
@@ -426,12 +427,29 @@ struct ContentView: View {
         tracker.start()
         run = tracker
         camera = .userLocation(followsHeading: true, fallback: .automatic)
+        if logToHealth {
+            // Asks only the first time; tracking carries on while the sheet is up.
+            Task { await HealthLogger.requestAuthorization() }
+        }
     }
 
     private func endRun() {
-        run?.stop()
+        guard let finished = run else { return }
+        finished.stop()
         run = nil
         camera = .automatic
+        if logToHealth {
+            let start = finished.startedAt, route = finished.route
+            Task {
+                do {
+                    if try await HealthLogger.saveRun(start: start, end: .now, route: route) {
+                        message = "Run saved to Apple Health."
+                    }
+                } catch {
+                    message = "Couldn't save the run to Apple Health: \(error.localizedDescription)"
+                }
+            }
+        }
     }
 
     private func details(_ loop: RunLoop) -> String {

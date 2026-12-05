@@ -43,6 +43,8 @@ final class RunTracker {
     /// Distance from the latest fix to the nearest point on the route ahead, if known.
     private(set) var distanceFromRoute: CLLocationDistance?
     private(set) var startedAt = Date()
+    /// Every usable fix since the run started, for logging the route to Health.
+    private(set) var route: [CLLocation] = []
 
     /// True after the runner has strayed from the loop, until they're back on it.
     private(set) var isOffRoute = false
@@ -150,6 +152,7 @@ final class RunTracker {
     func record(_ location: CLLocation) {
         // Very inaccurate fixes (e.g. cell-tower only) would move progress wrongly.
         guard location.horizontalAccuracy >= 0, location.horizontalAccuracy <= 65 else { return }
+        route.append(location)
         guard points.count > 1 else { return }
 
         let p = project(location.coordinate)
