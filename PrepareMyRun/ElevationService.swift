@@ -15,6 +15,9 @@ enum ElevationService {
     /// buildings and trees), so it's smoothed with a moving average over this
     /// many points (~250 m) before adding up the climbs.
     static let smoothingWindow = 5
+    /// Grades are measured across this many samples (~100 m) of the smoothed
+    /// elevations, so the data's noise doesn't show up as steep pitches on flat ground.
+    static let gradeBaseline = 2
     private static let endpoint = URL(string: "https://api.open-meteo.com/v1/elevation")!
 
     struct Response: Decodable {
@@ -23,13 +26,44 @@ enum ElevationService {
 
     /// Total climb along the route, in meters.
     static func elevationGain(along coordinates: [CLLocationCoordinate2D]) async throws -> CLLocationDistance {
-        let length = zip(coordinates, coordinates.dropFirst()).reduce(0.0) { total, pair in
-            total + CLLocation(latitude: pair.0.latitude, longitude: pair.0.longitude)
-                .distance(from: CLLocation(latitude: pair.1.latitude, longitude: pair.1.longitude))
+        try await profile(along: coordinates).gain
+    }
+
+    /// Elevation looked up every `sampleSpacing` meters along a route.
+    struct Profile {
+        /// Distance along the route of each sample, in meters.
+        let along: [Double]
+        /// Raw elevation at each sample, in meters.
+        let elevations: [Double]
+
+        /// Total climb, after smoothing out the data's noise.
+        var gain: CLLocationDistance { ElevationService.gain(ElevationService.smoothed(elevations)) }
+
+        /// Stretches (start and end distance along the route, in meters) whose
+        /// grade, up or down, is at least `minimumGrade`.
+        func steepStretches(minimumGrade: Double) -> [ClosedRange<Double>] {
+            let elevations = ElevationService.smoothed(self.elevations)
+            let step = ElevationService.gradeBaseline
+            var stretches: [ClosedRange<Double>] = []
+            guard along.count > step else { return [] }
+            for i in 0..<(along.count - step) {
+                let run = along[i + step] - along[i]
+                guard run > 0, abs(elevations[i + step] - elevations[i]) / run >= minimumGrade else { continue }
+                if let last = stretches.last, last.upperBound >= along[i] {
+                    stretches[stretches.count - 1] = last.lowerBound...along[i + step]
+                } else {
+                    stretches.append(along[i]...along[i + step])
+                }
+            }
+            return stretches
         }
+    }
+
+    static func profile(along coordinates: [CLLocationCoordinate2D]) async throws -> Profile {
+        let length = RouteGeometry.length(coordinates)
         let count = max(Int(length / sampleSpacing) + 1, 2)
         let samples = evenlySpaced(coordinates, count: count)
-        guard samples.count > 1 else { return 0 }
+        guard samples.count > 1 else { return Profile(along: [0], elevations: [0]) }
 
         var elevations: [Double] = []
         for start in stride(from: 0, to: samples.count, by: pointsPerRequest) {
@@ -39,7 +73,8 @@ enum ElevationService {
         #if DEBUG
         print("[elevation] \(samples.count) points, \(Int(length)) m")
         #endif
-        return gain(smoothed(elevations))
+        let along = samples.indices.map { length * Double($0) / Double(samples.count - 1) }
+        return Profile(along: along, elevations: elevations)
     }
 
     private static let rateLimitRetryDelays: [Duration] = [.seconds(15), .seconds(30), .seconds(60)]
@@ -78,9 +113,9 @@ enum ElevationService {
         }
     }
 
-    /// Centered moving average over `smoothingWindow` points.
-    static func smoothed(_ elevations: [Double]) -> [Double] {
-        let half = smoothingWindow / 2
+    /// Centered moving average over `window` points.
+    static func smoothed(_ elevations: [Double], window: Int = smoothingWindow) -> [Double] {
+        let half = window / 2
         return elevations.indices.map { i in
             let window = elevations[max(0, i - half)...min(elevations.count - 1, i + half)]
             return window.reduce(0, +) / Double(window.count)

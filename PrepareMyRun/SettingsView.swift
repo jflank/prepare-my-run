@@ -5,6 +5,7 @@ enum SettingsKey {
     static let removeDeadEnds = "removeDeadEnds"
     static let showElevation = "showElevation"
     static let logToHealth = "logToHealth"
+    static let showWeather = "showWeather"
 }
 
 struct SettingsView: View {
@@ -14,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
+    @AppStorage(SettingsKey.showWeather) private var showWeather = true
 
     var body: some View {
         NavigationStack {
@@ -30,6 +32,12 @@ struct SettingsView: View {
                     Toggle("Show elevation gain", isOn: $showElevation)
                 } footer: {
                     Text("Looks up how much each loop climbs, using the free Open-Meteo service (open-meteo.com). This sends points along each loop, which are near where you start, off your phone. Nothing else about you is sent.")
+                }
+
+                Section {
+                    Toggle("Weather and trail conditions", isOn: $showWeather)
+                } footer: {
+                    Text("Show the weather at the start, and how much rain fell in the last few days. When it's wet or snowy, steep parts of each loop (10% grade or more, up or down) are marked red, since that's where mud and ice make you slip. Uses Open-Meteo: your start, rounded to about 1 km, is sent for the weather, and points along each loop for the steepness.")
                 }
 
                 Section {

@@ -14,6 +14,25 @@ struct RunLoop: Identifiable {
     let metrics: RouteMetrics
     /// Total climb in meters, once looked up (only with the elevation setting on).
     var elevationGain: CLLocationDistance?
+    /// Parts of the route steep enough to be slippery when wet, once looked up.
+    var steepStretches: [[CLLocationCoordinate2D]]?
+    /// Total length of `steepStretches`, in meters.
+    var steepDistance: CLLocationDistance = 0
+
+    /// Grade (up or down) that counts as steep: 10%, or about 1 m of height
+    /// every 10 m. A wet dirt trail this steep is easy to slip on.
+    static let steepGrade = 0.10
+
+    /// Fills in `elevationGain` and `steepStretches` from an elevation profile.
+    mutating func apply(_ profile: ElevationService.Profile) {
+        elevationGain = profile.gain
+        let cumulative = RouteGeometry.cumulativeDistances(coordinates)
+        let stretches = profile.steepStretches(minimumGrade: Self.steepGrade)
+        steepStretches = stretches.map {
+            RouteGeometry.slice(coordinates, cumulative: cumulative, from: $0.lowerBound, to: $0.upperBound)
+        }
+        steepDistance = stretches.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
+    }
 
     var miles: Double { distance / LoopFinder.metersPerMile }
     var reachMiles: Double { metrics.reach / LoopFinder.metersPerMile }

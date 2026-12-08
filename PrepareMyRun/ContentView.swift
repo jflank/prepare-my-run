@@ -17,7 +17,17 @@ struct ContentView: View {
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
+    @AppStorage(SettingsKey.showWeather) private var showWeather = true
     @State private var showingSettings = false
+
+    /// Weather at the start, when that setting is on.
+    @State private var conditions: RunConditions?
+    /// Where `conditions` was looked up, to know when it needs refreshing.
+    @State private var conditionsLocation: CLLocation?
+    @State private var isFetchingWeather = false
+
+    /// Steep parts of loops are marked when the ground is wet or snowy.
+    private var markSteepParts: Bool { conditions?.isSlippery ?? false }
 
     // Start centered on the user's location; fall back to an automatic region
     // until a location fix arrives.
@@ -60,6 +70,19 @@ struct ContentView: View {
                                 lineJoin: .round
                             )
                         )
+                    if markSteepParts, let stretches = loop.steepStretches {
+                        ForEach(stretches.indices, id: \.self) { i in
+                            MapPolyline(coordinates: stretches[i])
+                                .stroke(
+                                    Color.red.opacity(isDimmed(loop) ? 0.3 : 1),
+                                    style: StrokeStyle(
+                                        lineWidth: loop.id == selectedID ? 7 : 4,
+                                        lineCap: .round,
+                                        lineJoin: .round
+                                    )
+                                )
+                        }
+                    }
                 }
             }
         }
@@ -70,7 +93,12 @@ struct ContentView: View {
         }
         .safeAreaInset(edge: .top) {
             if run == nil {
-                startBar
+                VStack(spacing: 8) {
+                    startBar
+                    if showWeather, let conditions {
+                        WeatherBadge(conditions: conditions)
+                    }
+                }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -87,6 +115,15 @@ struct ContentView: View {
             // Turned on with loops already showing: look theirs up too.
             loops.forEach(lookUpElevation)
         }
+        .onChange(of: markSteepParts) {
+            // Just turned wet: find the steep parts of the loops showing.
+            loops.forEach(lookUpElevation)
+        }
+        .onChange(of: showWeather) {
+            conditions = nil
+            conditionsLocation = nil
+            Task { await refreshWeather() }
+        }
         .sheet(isPresented: $showingSavedLoops) {
             SavedLoopsView { saved in
                 open(saved)
@@ -99,6 +136,7 @@ struct ContentView: View {
         }
         .onAppear {
             locationManager.requestWhenInUseAuthorization()
+            Task { await refreshWeather() }
             #if DEBUG
             // Lets automated test runs pick a start and search without tapping:
             //   -startAddress "Prospect Park, Brooklyn" -autoFind
@@ -224,6 +262,7 @@ struct ContentView: View {
         } else {
             camera = .userLocation(fallback: .automatic)
         }
+        Task { await refreshWeather() }
     }
 
     private var controlPanel: some View {
@@ -457,20 +496,29 @@ struct ContentView: View {
             "Gets \(loop.reachMiles.formatted(.number.precision(.fractionLength(1)))) mi from start",
             "\(loop.metrics.repeatedFraction.formatted(.percent.precision(.fractionLength(0)))) retraced",
         ]
-        if let gain = loop.elevationGain {
+        if showElevation, let gain = loop.elevationGain {
             parts.append("\(ElevationService.feetLabel(gain)) climb")
+        }
+        if markSteepParts, loop.steepStretches != nil {
+            parts.append(loop.steepDistance > 0
+                ? "\(Self.milesLabel(loop.steepDistance)) steep (red), slippery when wet"
+                : "no steep parts")
         }
         return parts.joined(separator: " · ")
     }
 
-    /// Looks up a loop's elevation gain (if that setting is on) and fills it in.
+    /// Looks up a loop's elevation (when elevation gain is shown, or steep
+    /// parts need marking because it's wet) and fills in its climb and steep parts.
     private func lookUpElevation(for loop: RunLoop) {
-        guard showElevation, loop.elevationGain == nil else { return }
+        guard showElevation || markSteepParts, loop.steepStretches == nil else { return }
         Task {
             do {
-                let gain = try await ElevationService.elevationGain(along: loop.coordinates)
+                let profile = try await ElevationService.profile(along: loop.coordinates)
+                var updated = loop
+                updated.apply(profile)
+                let gain = profile.gain
                 if let index = loops.firstIndex(where: { $0.id == loop.id }) {
-                    loops[index].elevationGain = gain
+                    loops[index] = updated
                 }
                 // Keep it with the saved copy too, if there is one.
                 if let saved = savedLoops.first(where: { $0.id == loop.id }), saved.elevationGain == nil {
@@ -478,7 +526,7 @@ struct ContentView: View {
                     try? modelContext.save()
                 }
                 #if DEBUG
-                print("[elevation] \(loop.compassLabel) \(ElevationService.feetLabel(gain)) climb")
+                print("[elevation] \(loop.compassLabel) \(ElevationService.feetLabel(gain)) climb, \(Int(updated.steepDistance)) m steep in \(updated.steepStretches?.count ?? 0) stretches")
                 #endif
             } catch {
                 #if DEBUG
@@ -499,10 +547,16 @@ struct ContentView: View {
                     .frame(width: 10, height: 10)
                 Text("\(loop.compassLabel) · \(loop.miles, format: .number.precision(.fractionLength(2))) mi")
                     .font(.subheadline.monospacedDigit())
-                if let gain = loop.elevationGain {
+                if showElevation, let gain = loop.elevationGain {
                     Text("↑ \(ElevationService.feetLabel(gain))")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if markSteepParts, loop.steepDistance > 0 {
+                    Label(Self.milesLabel(loop.steepDistance), systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("\(Self.milesLabel(loop.steepDistance)) steep, slippery when wet")
                 }
             }
             .padding(.horizontal, 12)
@@ -511,6 +565,50 @@ struct ContentView: View {
             .overlay(Capsule().stroke(isSelected ? color : .clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
+    }
+
+    /// "0.3 mi"
+    static func milesLabel(_ meters: CLLocationDistance) -> String {
+        "\((meters / LoopFinder.metersPerMile).formatted(.number.precision(.fractionLength(1)))) mi"
+    }
+
+    /// Looks up the weather at the start, unless it's off in Settings or
+    /// was looked up nearby in the last 15 minutes.
+    private func refreshWeather() async {
+        guard showWeather else { return }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-pretendWet") {
+            conditions = RunConditions(pretendWetAt: .now)
+            return
+        }
+        #endif
+        let coordinate: CLLocationCoordinate2D?
+        if let customStart {
+            coordinate = customStart.coordinate
+        } else {
+            coordinate = await currentLocation()
+        }
+        guard let coordinate, !isFetchingWeather else { return }
+        let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        if let conditions, let conditionsLocation,
+           conditionsLocation.distance(from: location) < 2_000,
+           Date.now.timeIntervalSince(conditions.fetchedAt) < 15 * 60 {
+            return
+        }
+        isFetchingWeather = true
+        defer { isFetchingWeather = false }
+        do {
+            let fresh = try await WeatherService.conditions(at: coordinate)
+            conditions = fresh
+            conditionsLocation = location
+            #if DEBUG
+            print("[weather] \(fresh.summary) \(Int(fresh.temperatureF))°F \(Int(fresh.humidity))% rain 48h \(fresh.rainLast48h) in, ground \(fresh.ground)")
+            #endif
+        } catch {
+            #if DEBUG
+            print("[weather] lookup failed: \(error.localizedDescription)")
+            #endif
+        }
     }
 
     private var buttonTitle: String {
@@ -530,6 +628,7 @@ struct ContentView: View {
     }
 
     private func findLoops() async {
+        Task { await refreshWeather() }
         isSearching = true
         loops = []
         selectedID = nil

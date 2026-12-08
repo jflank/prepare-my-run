@@ -9,7 +9,10 @@
 /* Begin PBXBuildFile section */
 		008A532582C3079925C76097 /* SavedLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */; };
 		141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B129955629D42FAC6679CA /* StartPickerView.swift */; };
+		3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A50A9677BB05924753D04F /* WeatherBadge.swift */; };
 		408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC452733657E32EF791996AF /* LoopFinder.swift */; };
+		4EF2B9629A8C30480A072A8F /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */; };
+		52F9B090BBD4847E074FE12C /* RouteGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4F133C7A28BD230C7CEB630 /* RouteGeometry.swift */; };
 		5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */; };
 		62E56B12F113360E44EC1811 /* RunActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E6DBC05D1492A3A335E584 /* RunActivityWidget.swift */; };
 		650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B833467FE34BCDC2E1333CA1 /* RunTracker.swift */; };
@@ -54,9 +57,11 @@
 
 /* Begin PBXFileReference section */
 		1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAnalysis.swift; sourceTree = "<group>"; };
+		2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
 		2F2F28B60CB8864099A61627 /* PrepareMyRun.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PrepareMyRun.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthLogger.swift; sourceTree = "<group>"; };
 		60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoop.swift; sourceTree = "<group>"; };
+		62A50A9677BB05924753D04F /* WeatherBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherBadge.swift; sourceTree = "<group>"; };
 		63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PrepareMyRunWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoopsView.swift; sourceTree = "<group>"; };
 		7594E7D68B68E6B0D18A8F4F /* PrepareMyRun.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PrepareMyRun.entitlements; sourceTree = "<group>"; };
@@ -67,6 +72,7 @@
 		9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeadEndRemover.swift; sourceTree = "<group>"; };
 		A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityAttributes.swift; sourceTree = "<group>"; };
 		AC452733657E32EF791996AF /* LoopFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopFinder.swift; sourceTree = "<group>"; };
+		B4F133C7A28BD230C7CEB630 /* RouteGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGeometry.swift; sourceTree = "<group>"; };
 		B833467FE34BCDC2E1333CA1 /* RunTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTracker.swift; sourceTree = "<group>"; };
 		BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevationService.swift; sourceTree = "<group>"; };
 		C630A880EA253184F130275D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -101,6 +107,7 @@
 				7594E7D68B68E6B0D18A8F4F /* PrepareMyRun.entitlements */,
 				95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */,
 				1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */,
+				B4F133C7A28BD230C7CEB630 /* RouteGeometry.swift */,
 				E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */,
 				B833467FE34BCDC2E1333CA1 /* RunTracker.swift */,
 				EA6C433E76130B52314544C1 /* RunVoice.swift */,
@@ -108,6 +115,8 @@
 				64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */,
 				CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */,
 				F4B129955629D42FAC6679CA /* StartPickerView.swift */,
+				62A50A9677BB05924753D04F /* WeatherBadge.swift */,
+				2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */,
 			);
 			path = PrepareMyRun;
 			sourceTree = "<group>";
@@ -229,6 +238,7 @@
 				408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */,
 				F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */,
 				B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */,
+				52F9B090BBD4847E074FE12C /* RouteGeometry.swift in Sources */,
 				C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */,
 				5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */,
 				650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */,
@@ -237,6 +247,8 @@
 				BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */,
 				C20D5B8BE7E28536074945CD /* SettingsView.swift in Sources */,
 				141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */,
+				3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */,
+				4EF2B9629A8C30480A072A8F /* WeatherService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

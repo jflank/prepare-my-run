@@ -2,7 +2,7 @@
 
 An iPhone app that finds running loops of a chosen distance (1 to 10 miles, including 5K and 10K) that start and end where you are, or at an address you choose.
 
-Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start, how much of it retraces itself, and (with **Show elevation gain** on in Settings) how much it climbs. Tap the bookmark to save a loop you like; the bookmark at the top lists your saved loops, so you can run one again without a new search (swipe to rename or delete). Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. You don't have to begin at the start: join the loop anywhere and it counts a full lap from there, finishing where you joined. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on. When you end the run it's saved to Apple Health as an outdoor running workout with its distance and route (turn this off in Settings).
+Pick a distance, tap **Find loops**, and the app draws several candidate routes on the map, each heading out in a different direction. Tap a route to highlight it and see how far it gets from the start, how much of it retraces itself, and (with **Show elevation gain** on in Settings) how much it climbs. Tap the bookmark to save a loop you like; the bookmark at the top lists your saved loops, so you can run one again without a new search (swipe to rename or delete). Tap **Start run** to follow it: the map tracks you and turns with your heading, and shows miles done and miles left. You don't have to begin at the start: join the loop anywhere and it counts a full lap from there, finishing where you joined. Tracking keeps going when you lock the phone or switch apps; iOS shows the blue location indicator while a run is on, and miles done and left appear on the lock screen and in the Dynamic Island as a Live Activity. A voice calls out each mile ("1 mile done, 2 to go"), and if you stray more than 50 m from the loop the phone buzzes and says "Off route" until you're back on it. Tap the speaker button to mute the voice; the off-route buzz stays on. A weather badge under the start bar shows the sky, temperature and humidity at the start (tap it for wind, chance of rain, and rain over the last few days). When it's raining or snowing, or recent rain has probably left trails muddy, the steep parts of each loop (10% grade or more, up or down) are drawn red, and each loop's chip shows how much of it is steep. When you end the run it's saved to Apple Health as an outdoor running workout with its distance and route (turn this off in Settings).
 
 ## Requirements
 
@@ -11,7 +11,9 @@ Pick a distance, tap **Find loops**, and the app draws several candidate routes 
 - **iOS 18** or later (iPhone, portrait)
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen), only if you add, remove, or rename source files: `brew install xcodegen`
 
-No API keys are needed. Maps, search, and walking directions all come from Apple's MapKit. Elevation gain is optional (off by default) and comes from the free [Open-Meteo elevation API](https://open-meteo.com/en/docs/elevation-api); turning it on in Settings sends points along each loop to Open-Meteo.
+No API keys are needed. Maps, search, and walking directions all come from Apple's MapKit. Elevation gain is optional (off by default) and comes from the free [Open-Meteo elevation API](https://open-meteo.com/en/docs/elevation-api); turning it on in Settings sends points along each loop to Open-Meteo. Weather comes from the free [Open-Meteo forecast API](https://open-meteo.com/en/docs): the start, rounded to about 1 km, is sent for it, and when it's wet, points along each loop are sent to find the steep parts. Turn **Weather and trail conditions** off in Settings to stop both.
+
+To test the wet-weather display on a dry day, launch a debug build with `-pretendWet`.
 
 ## Getting started
 
@@ -48,7 +50,10 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
 | `PrepareMyRun/DeadEndRemover.swift` | Optionally cuts dead-end spurs (up a street and straight back) out of a route |
 | `PrepareMyRun/SettingsView.swift` | Settings sheet (gear button) |
-| `PrepareMyRun/ElevationService.swift` | Looks up a loop's elevation gain from Open-Meteo (only when enabled in Settings) |
+| `PrepareMyRun/ElevationService.swift` | Looks up elevation along a loop from Open-Meteo, for its climb and its steep parts |
+| `PrepareMyRun/WeatherService.swift` | Looks up the weather and recent rain at the start from Open-Meteo, and decides whether the ground is dry, wet or snowy |
+| `PrepareMyRun/WeatherBadge.swift` | The weather badge over the map |
+| `PrepareMyRun/RouteGeometry.swift` | Distances along a route, and cutting out a piece of it (used to draw the steep parts) |
 | `PrepareMyRun/HealthLogger.swift` | Saves finished runs to Apple Health (workout, distance, route) |
 | `PrepareMyRun/RouteAnalysis.swift` | Measures each loop's reach and how much it retraces itself |
 | `PrepareMyRun/RunTracker.swift` | During a run, matches your location to the loop and tracks miles done/left |
