@@ -26,3 +26,14 @@ MapKit walking directions already use park paths, but don't say which parts of a
 - [ ] **Trail routing** (biggest step). Route along trails with an OpenStreetMap-based router (OpenRouteService or GraphHopper, which need an API key and have usage limits, or self-hosted) instead of nudging Apple's walking directions. Only if the ideas above aren't enough.
 
 Suggested order: parks and trails, then tracks, then OpenStreetMap trail data.
+
+## Run review and conditions
+
+- [ ] **Review past runs.** Read running workouts and their routes back from Apple Health (needs Health *read* permission; today the app only writes). Show a run on the map colored by pace, flag stretches where you slowed to a walk, and show distance, time and climb. Works for runs from any app or the Watch, not only ones tracked here.
+- [ ] **Weather and trail conditions** (opt-in, via Open-Meteo, like elevation: sends the start area off the phone). Show the forecast for the next few hours (rain, snow, sun/clouds, temperature, wind) when picking a loop. Also show how much rain fell in the last 24–72 hours, which is a better guess at mud than the current sky; when it's been wet, warn on loops with trail or steep sections, or prefer paved loops.
+- [ ] **Mark a stretch as bad.** After a run, tap a part of the route to note "muddy", "too steep" or "closed", and steer future loops away from it (or warn when a loop uses it).
+
+## Drawing routes by hand
+
+- [ ] **Choose waypoints with your finger.** Tap the map to drop, drag or delete waypoints; the app routes between them with walking directions and closes the loop back to the start, showing the running distance as you go.
+- [ ] **Draw a path with your finger.** Trace a rough route on the map; the app snaps it to walkable paths (sample the stroke into waypoints, then route between them) and shows the distance. Useful for trails Apple's directions don't know about, where the drawn line itself could be kept as the route.
