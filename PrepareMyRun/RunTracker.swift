@@ -153,6 +153,35 @@ final class RunTracker {
         return removed
     }
 
+    /// The route being followed, as coordinates: the loop, re-cut if the
+    /// runner joined partway, less any dead ends skipped, and with a new way
+    /// back if they chose "Head back".
+    var routeCoordinates: [CLLocationCoordinate2D] {
+        return points.map(coordinate)
+    }
+
+    /// Where the runner is now, from the latest fix.
+    var currentLocation: CLLocation? { route.last }
+
+    /// Replaces the rest of the route, from where the runner is now, with
+    /// `newWay` (which should start near them and end at the finish). Miles
+    /// done carry over; miles left follow the new route.
+    func replaceRest(with newWay: [CLLocationCoordinate2D]) {
+        guard newWay.count > 1 else { return }
+        let done = points.indices.filter { cumulative[$0] < progress }.map { points[$0] }
+        points = done + [point(at: progress)] + newWay.map(project)
+        cumulative = Self.cumulativeDistances(points)
+        totalDistance = cumulative.last ?? 0
+        spurs = DeadEndRemover.findSpurs(in: points).filter { $0.start >= progress }
+        isOffRoute = false
+        offRouteFixes = 0
+        #if DEBUG
+        print(String(format: "[run] new way back: loop now %.2f mi, %.2f left", miles(totalDistance), miles(remaining)))
+        #endif
+        voice.say("New route. \(Self.spokenMiles(miles(remaining))) to go.")
+        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished, isOffRoute: isOffRoute)
+    }
+
     /// Starts listening for location fixes. Call `stop()` to end.
     func start() {
         startedAt = Date()
@@ -316,6 +345,11 @@ final class RunTracker {
 
     private func miles(_ meters: CLLocationDistance) -> Double {
         meters / LoopFinder.metersPerMile
+    }
+
+    private func coordinate(_ p: SIMD2<Double>) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: origin.latitude + p.y / Self.metersPerDegreeLat,
+                               longitude: origin.longitude + p.x / metersPerDegreeLon)
     }
 
     private func project(_ c: CLLocationCoordinate2D) -> SIMD2<Double> {

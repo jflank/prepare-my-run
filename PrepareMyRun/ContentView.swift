@@ -47,6 +47,9 @@ struct ContentView: View {
 
     /// Set while a run is in progress.
     @State private var run: RunTracker?
+    /// A way back to the start found mid-run, waiting for the runner to confirm.
+    @State private var wayBack: WayBack?
+    @State private var isFindingWayBack = false
 
     @Environment(\.modelContext) private var modelContext
     @Query private var savedLoops: [SavedLoop]
@@ -61,7 +64,7 @@ struct ContentView: View {
             }
             ForEach(Array(loops.enumerated()), id: \.element.id) { index, loop in
                 if run == nil || run?.loop.id == loop.id {
-                    MapPolyline(coordinates: loop.coordinates)
+                    MapPolyline(coordinates: run?.routeCoordinates ?? loop.coordinates)
                         .stroke(
                             color(at: index).opacity(isDimmed(loop) ? 0.25 : 0.9),
                             style: StrokeStyle(
@@ -84,6 +87,10 @@ struct ContentView: View {
                         }
                     }
                 }
+            }
+            if let wayBack {
+                MapPolyline(coordinates: wayBack.coordinates)
+                    .stroke(.green, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round, dash: [8, 8]))
             }
         }
         .mapControls {
@@ -380,13 +387,25 @@ struct ContentView: View {
             if run.isFinished {
                 Text("Loop complete")
                     .font(.title2.bold())
-            } else if run.isOffRoute {
-                Label("Off route · head back to the loop", systemImage: "exclamationmark.triangle.fill")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(.orange, in: .rect(cornerRadius: 12))
+            } else if run.isOffRoute, wayBack == nil {
+                VStack(spacing: 6) {
+                    Label("Off route · head back to the loop", systemImage: "exclamationmark.triangle.fill")
+                        .font(.headline)
+                    Button("Map a way back from here") {
+                        Task { await findWayBack(for: run) }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                    .disabled(isFindingWayBack)
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(.orange, in: .rect(cornerRadius: 12))
+            }
+            if let wayBack {
+                wayBackCard(wayBack, run: run)
             }
             HStack {
                 runStat("Done", meters: run.progress)
@@ -405,6 +424,24 @@ struct ContentView: View {
                 .controlSize(.large)
                 .accessibilityLabel(voiceCues ? "Mute voice cues" : "Turn on voice cues")
 
+                if !run.isFinished {
+                    Button {
+                        Task { await findWayBack(for: run) }
+                    } label: {
+                        if isFindingWayBack {
+                            ProgressView().frame(width: 28)
+                        } else {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.headline)
+                                .frame(width: 28)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .disabled(isFindingWayBack || wayBack != nil)
+                    .accessibilityLabel("Head back")
+                }
+
                 Button(role: .destructive) {
                     endRun()
                 } label: {
@@ -420,6 +457,47 @@ struct ContentView: View {
         .padding()
         .background(.thinMaterial, in: .rect(cornerRadius: 20))
         .padding()
+    }
+
+    /// Shortest walking route from where the runner is to the start, shown
+    /// for them to confirm before it replaces the rest of the loop.
+    private func findWayBack(for run: RunTracker) async {
+        guard let here = run.currentLocation?.coordinate ?? locationManager.location?.coordinate,
+              let finish = run.routeCoordinates.last else {
+            message = "Couldn't tell where you are yet."
+            return
+        }
+        isFindingWayBack = true
+        defer { isFindingWayBack = false }
+        do {
+            let route = try await WalkingDirections.route(from: here, to: finish)
+            wayBack = WayBack(coordinates: route.polyline.coordinates, distance: route.distance, totalIfUsed: run.progress + route.distance)
+        } catch {
+            message = "Couldn't map a way back: \(error.localizedDescription)"
+        }
+    }
+
+    private func wayBackCard(_ wayBack: WayBack, run: RunTracker) -> some View {
+        VStack(spacing: 8) {
+            Text("Way back: \(Self.milesLabel(wayBack.distance, digits: 2))")
+                .font(.headline)
+            Text("Run total \(Self.milesLabel(wayBack.totalIfUsed, digits: 2)) instead of \(Self.milesLabel(run.totalDistance, digits: 2))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Keep the loop") { self.wayBack = nil }
+                    .buttonStyle(.bordered)
+                Button("Use way back") {
+                    run.replaceRest(with: wayBack.coordinates)
+                    self.wayBack = nil
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(.green.opacity(0.15), in: .rect(cornerRadius: 12))
     }
 
     private func runStat(_ title: String, meters: CLLocationDistance) -> some View {
@@ -476,6 +554,7 @@ struct ContentView: View {
         guard let finished = run else { return }
         finished.stop()
         run = nil
+        wayBack = nil
         camera = .automatic
         if logToHealth {
             let start = finished.startedAt, route = finished.route
@@ -568,8 +647,8 @@ struct ContentView: View {
     }
 
     /// "0.3 mi"
-    static func milesLabel(_ meters: CLLocationDistance) -> String {
-        "\((meters / LoopFinder.metersPerMile).formatted(.number.precision(.fractionLength(1)))) mi"
+    static func milesLabel(_ meters: CLLocationDistance, digits: Int = 1) -> String {
+        "\((meters / LoopFinder.metersPerMile).formatted(.number.precision(.fractionLength(digits)))) mi"
     }
 
     /// Looks up the weather at the start, unless it's off in Settings or
@@ -684,4 +763,12 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+}
+
+/// A route from mid-run back to the start, before the runner accepts it.
+struct WayBack {
+    let coordinates: [CLLocationCoordinate2D]
+    let distance: CLLocationDistance
+    /// Run length if it's used: miles done so far plus the way back.
+    let totalIfUsed: CLLocationDistance
 }
