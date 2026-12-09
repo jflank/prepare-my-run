@@ -360,7 +360,9 @@ final class RunTracker {
         announceProgress()
         announceTurn()
         liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished,
-                            isOffRoute: isOffRoute, nextTurn: givesDirections ? nextTurn?.instruction : nil)
+                            isOffRoute: isOffRoute,
+                            detail: givesDirections ? nextTurn.map { "Next: \($0.instruction)" } : nil,
+                            detailSymbol: "arrow.turn.up.right")
     }
 
     /// Keeps `nextTurn` current, and with directions on, says each turn once

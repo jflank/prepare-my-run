@@ -7,6 +7,7 @@ enum SettingsKey {
     static let logToHealth = "logToHealth"
     static let showWeather = "showWeather"
     static let preferParks = "preferParks"
+    static let useTrailData = "useTrailData"
 }
 
 struct SettingsView: View {
@@ -14,6 +15,7 @@ struct SettingsView: View {
 
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
     @AppStorage(SettingsKey.preferParks) private var preferParks = true
+    @AppStorage(SettingsKey.useTrailData) private var useTrailData = false
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
@@ -34,6 +36,12 @@ struct SettingsView: View {
                     Toggle("Prefer parks", isOn: $preferParks)
                 } footer: {
                     Text("Aim some loops at nearby parks, nature reserves and hiking spots, and list loops that run through parks first. Uses Apple Maps only.")
+                }
+
+                Section {
+                    Toggle("Trail data", isOn: $useTrailData)
+                } footer: {
+                    Text("Look up footpaths and trails from OpenStreetMap: aim loops at trails, show how much of each loop is on trails and its surface, offer trail out-and-backs, and when it's wet, mark only steep dirt as slippery rather than steep pavement. Sends the area around your start to OpenStreetMap's Overpass service (overpass-api.de, or a public mirror when it's busy). Track search also uses it when this is on.")
                 }
 
                 Section {

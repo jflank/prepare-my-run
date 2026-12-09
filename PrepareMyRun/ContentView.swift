@@ -16,6 +16,7 @@ struct ContentView: View {
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
     @AppStorage(SettingsKey.preferParks) private var preferParks = true
+    @AppStorage(SettingsKey.useTrailData) private var useTrailData = false
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
     @AppStorage(SettingsKey.showWeather) private var showWeather = true
@@ -60,17 +61,58 @@ struct ContentView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Query private var savedLoops: [SavedLoop]
+    @Query private var badStretches: [BadStretch]
+    /// A stretch of the selected loop tapped on the map, waiting to be marked.
+    @State private var pendingStretch: [CLLocationCoordinate2D]?
+    @State private var tappedMark: BadStretch?
+    @State private var showingHistory = false
+    /// Set while drawing a route by hand.
+    @State private var drawing: RouteDrawing?
+    /// The finger's path while tracing, in screen points.
+    @State private var stroke: [CGPoint] = []
     @State private var showingSavedLoops = false
+    /// Named trails near the start, for the trail out-and-back sheet.
+    @State private var nearbyTrails: [NamedTrail]?
+    /// Tracks near the start, for the track sheet.
+    @State private var nearbyTracks: [RunningTrack]?
+    /// A track picked for a lap run, before it starts.
+    @State private var chosenTrack: RunningTrack?
+    /// Set while a track run is in progress.
+    @State private var lapRun: LapTracker?
 
     var body: some View {
+        MapReader { proxy in
         Map(position: $camera) {
+            BadStretchOverlay(stretches: badStretches)
             UserAnnotation()
             if let customStart {
                 Marker("Start", systemImage: "flag.fill", coordinate: customStart.coordinate)
                     .tint(.green)
             }
+            if let track = lapRun?.track ?? chosenTrack {
+                Marker(track.name, systemImage: "circle.dashed", coordinate: track.coordinate)
+                    .tint(.orange)
+            }
+            if let drawing {
+                MapPolyline(coordinates: drawing.route)
+                    .stroke(.purple, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                ForEach(Array(drawing.waypoints.enumerated()), id: \.offset) { i, waypoint in
+                    Annotation("", coordinate: waypoint) {
+                        Text("\(i + 1)")
+                            .font(.caption.bold())
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(.purple, in: Circle())
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .onTapGesture { drawing.waypoints.remove(at: i) }
+                            .gesture(DragGesture(coordinateSpace: .global).onEnded { value in
+                                if let c = proxy.convert(value.location, from: .global) { drawing.waypoints[i] = c }
+                            })
+                    }
+                }
+            }
             ForEach(Array(loops.enumerated()), id: \.element.id) { index, loop in
-                if run == nil || run?.loop.id == loop.id {
+                if drawing == nil, run == nil || run?.loop.id == loop.id {
                     MapPolyline(coordinates: run?.routeCoordinates ?? loop.coordinates)
                         .stroke(
                             color(at: index).opacity(isDimmed(loop) ? 0.25 : 0.9),
@@ -105,8 +147,45 @@ struct ContentView: View {
             MapCompass()
             MapScaleView()
         }
+        .overlay {
+            if drawing?.mode == .freehand {
+                // Tracing captures drags, so the map doesn't pan meanwhile.
+                Color.clear
+                    .contentShape(.rect)
+                    .gesture(DragGesture(minimumDistance: 0)
+                        .onChanged { stroke.append($0.location) }
+                        .onEnded { _ in
+                            drawing?.setStroke(stroke.compactMap { proxy.convert($0, from: .local) })
+                            stroke = []
+                        })
+                    .overlay {
+                        Path { $0.addLines(stroke) }
+                            .stroke(.purple.opacity(0.6), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                            .allowsHitTesting(false)
+                    }
+            }
+        }
+        .onTapGesture { point in
+            guard let c = proxy.convert(point, from: .local) else { return }
+            if let drawing {
+                if drawing.mode == .waypoints { drawing.waypoints.append(c) }
+                return
+            }
+            // Tap the selected loop to mark a stretch, or a mark to clear it.
+            guard run == nil, lapRun == nil else { return }
+            let route = loops.first { $0.id == selectedID }?.coordinates
+            (pendingStretch, tappedMark) = StretchMarking.tap(at: c, route: route, marked: badStretches)
+        }
+        }
+        .stretchMarkingDialogs(pending: $pendingStretch, tappedMark: $tappedMark)
+        .onChange(of: badStretches.count) {
+            for i in loops.indices { markStretches(&loops[i]) }
+        }
+        .sheet(isPresented: $showingHistory) {
+            RunHistoryView()
+        }
         .safeAreaInset(edge: .top) {
-            if run == nil {
+            if run == nil, lapRun == nil, drawing == nil {
                 VStack(spacing: 8) {
                     startBar
                     if showWeather, let conditions {
@@ -116,7 +195,22 @@ struct ContentView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if let run {
+            if let drawing {
+                DrawPanel(drawing: drawing) { loop in
+                    self.drawing = nil
+                    var loop = loop
+                    markStretches(&loop)
+                    loops = [loop]
+                    selectedID = loop.id
+                    lookUpElevation(for: loop)
+                    lookUpTrails(for: loop)
+                    camera = .automatic
+                } onCancel: {
+                    self.drawing = nil
+                }
+            } else if let lapRun {
+                LapRunPanel(run: lapRun) { endLapRun() }
+            } else if let run {
                 runPanel(run)
             } else {
                 controlPanel
@@ -151,6 +245,17 @@ struct ContentView: View {
             conditions = nil
             conditionsLocation = nil
             Task { await refreshWeather() }
+        }
+        .sheet(isPresented: Binding(get: { nearbyTrails != nil }, set: { if !$0 { nearbyTrails = nil } })) {
+            TrailPickerView(trails: nearbyTrails ?? []) { trail in
+                Task { await runOutAndBack(on: trail) }
+            }
+        }
+        .sheet(isPresented: Binding(get: { nearbyTracks != nil }, set: { if !$0 { nearbyTracks = nil } })) {
+            TrackPickerView(tracks: nearbyTracks ?? [], targetMiles: targetMiles) { track in
+                chosenTrack = track
+                camera = .region(MKCoordinateRegion(center: track.coordinate, latitudinalMeters: 800, longitudinalMeters: 800))
+            }
         }
         .sheet(isPresented: $showingSavedLoops) {
             SavedLoopsView { saved in
@@ -190,6 +295,33 @@ struct ContentView: View {
                 }
                 if ProcessInfo.processInfo.arguments.contains("-showSaved") {
                     showingSavedLoops = true
+                }
+                // -showTracks / -showTrails / -showHistory: open those sheets.
+                // -autoOutAndBack: run out and back on the nearest named trail.
+                if ProcessInfo.processInfo.arguments.contains("-showTracks") {
+                    await showNearbyTracks()
+                    print("[tracks] \(nearbyTracks?.map { "\($0.name) \(Int($0.distance)) m" } ?? [])")
+                }
+                if ProcessInfo.processInfo.arguments.contains("-showTrails") || ProcessInfo.processInfo.arguments.contains("-autoOutAndBack") {
+                    await showNearbyTrails()
+                    print("[trails] named: \(nearbyTrails?.prefix(8).map { "\($0.name) \(Int($0.length)) m @\(Int($0.distanceFromStart))" } ?? [])")
+                    if ProcessInfo.processInfo.arguments.contains("-autoOutAndBack"), let first = nearbyTrails?.first {
+                        nearbyTrails = nil
+                        await runOutAndBack(on: first)
+                        print("[trails] out-and-back: \(loops.first.map { "\($0.shortLabel) \(Int($0.distance)) m, \(Int(($0.trailFraction ?? 0) * 100))% trail" } ?? "none") \(message ?? "")")
+                    }
+                }
+                if ProcessInfo.processInfo.arguments.contains("-showHistory") {
+                    showingHistory = true
+                }
+                // -drawDemo: draw a route through two waypoints near the start.
+                if ProcessInfo.processInfo.arguments.contains("-drawDemo"), let start = await searchStart() {
+                    let d = RouteDrawing(start: start)
+                    drawing = d
+                    d.waypoints = [LoopFinder.offset(start, bearing: 0, distance: 600),
+                                   LoopFinder.offset(start, bearing: 80, distance: 700)]
+                    while d.isRouting { try? await Task.sleep(for: .milliseconds(200)) }
+                    print("[draw] \(Int(d.distance)) m, \(d.turns.count) turns: \(d.turns.prefix(4).map(\.instruction)) \(d.error ?? "")")
                 }
                 // -autoRun: start a run on the first loop found, and print its
                 // points so a script can drive `simctl location start` along it.
@@ -245,6 +377,16 @@ struct ContentView: View {
             }
 
             Divider().frame(height: 28)
+
+            Button {
+                showingHistory = true
+            } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.title3)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.blue)
+            .accessibilityLabel("Past runs")
 
             Button {
                 showingSavedLoops = true
@@ -347,6 +489,39 @@ struct ContentView: View {
             }
 
             distancePicker
+
+            if let chosenTrack {
+                trackRow(chosenTrack)
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    Task {
+                        guard let start = await searchStart() else { return }
+                        drawing = RouteDrawing(start: start)
+                    }
+                } label: {
+                    Label("Draw", systemImage: "scribble")
+                        .frame(maxWidth: .infinity)
+                }
+                Button {
+                    Task { await showNearbyTracks() }
+                } label: {
+                    Label("Track", systemImage: "circle.dashed")
+                        .frame(maxWidth: .infinity)
+                }
+                if useTrailData {
+                    Button {
+                        Task { await showNearbyTrails() }
+                    } label: {
+                        Label("Out & back", systemImage: "figure.hiking")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.bordered)
+            .disabled(isSearching)
 
             Button {
                 Task { await findLoops() }
@@ -587,8 +762,10 @@ struct ContentView: View {
         guard let start = loop.coordinates.first else { return }
         customStart = StartPoint(name: saved.startName ?? saved.name, coordinate: start)
         loops = [loop]
+        markStretches(&loops[0])
         selectedID = loop.id
         lookUpElevation(for: loop)
+        lookUpTrails(for: loop)
         message = nil
         camera = .automatic
     }
@@ -613,16 +790,7 @@ struct ContentView: View {
         countRun(finished)
         camera = .automatic
         if logToHealth {
-            let start = finished.startedAt, route = finished.route
-            Task {
-                do {
-                    if try await HealthLogger.saveRun(start: start, end: .now, route: route) {
-                        message = "Run saved to Apple Health."
-                    }
-                } catch {
-                    message = "Couldn't save the run to Apple Health: \(error.localizedDescription)"
-                }
-            }
+            saveToHealth(start: finished.startedAt, route: finished.route)
         }
     }
 
@@ -649,16 +817,28 @@ struct ContentView: View {
             "Gets \(loop.reachMiles.formatted(.number.precision(.fractionLength(1)))) mi from start",
             "\(loop.metrics.repeatedFraction.formatted(.percent.precision(.fractionLength(0)))) retraced",
         ]
+        for kind in Set(loop.markedKinds).sorted(by: { $0.rawValue < $1.rawValue }) {
+            parts.append("passes a stretch you marked \(kind.label.lowercased())")
+        }
         if let park = loop.parkFraction {
             parts.append("\(park.formatted(.percent.precision(.fractionLength(0)))) in parks")
+        }
+        if let trail = loop.trailFraction {
+            var text = "\(trail.formatted(.percent.precision(.fractionLength(0)))) on trails"
+            if trail >= 0.05, let surface = loop.mainSurface { text += ", mostly \(surface)" }
+            parts.append(text)
         }
         if showElevation, let gain = loop.elevationGain {
             parts.append("\(ElevationService.feetLabel(gain)) climb")
         }
         if markSteepParts, loop.steepStretches != nil {
+            let dirt = loop.unpavedRanges == nil ? "" : " dirt"
             parts.append(loop.steepDistance > 0
-                ? "\(Self.milesLabel(loop.steepDistance)) steep (red), slippery when wet"
-                : "no steep parts")
+                ? "\(Self.milesLabel(loop.steepDistance)) steep\(dirt) (red), slippery when wet"
+                : "no steep\(dirt) parts")
+            if loop.steepPavedDistance >= 50 {
+                parts.append("\(Self.milesLabel(loop.steepPavedDistance)) steep pavement")
+            }
         }
         return parts.joined(separator: " · ")
     }
@@ -673,8 +853,9 @@ struct ContentView: View {
                 var updated = loop
                 updated.apply(profile)
                 let gain = profile.gain
+                // Apply to the loop as it is now, keeping anything filled in meanwhile.
                 if let index = loops.firstIndex(where: { $0.id == loop.id }) {
-                    loops[index] = updated
+                    loops[index].apply(profile)
                 }
                 // Keep it with the saved copy too, if there is one.
                 if let saved = savedLoops.first(where: { $0.id == loop.id }), saved.elevationGain == nil {
@@ -701,9 +882,20 @@ struct ContentView: View {
                 Circle()
                     .fill(color)
                     .frame(width: 10, height: 10)
-                Text("\(loop.compassLabel) · \(loop.miles, format: .number.precision(.fractionLength(2))) mi")
+                Text("\(loop.shortLabel) · \(loop.miles, format: .number.precision(.fractionLength(2))) mi")
+                    .lineLimit(1)
                     .font(.subheadline.monospacedDigit())
-                if let park = loop.parkFraction, park >= 0.05 {
+                if !loop.markedKinds.isEmpty {
+                    Image(systemName: "exclamationmark.octagon.fill")
+                        .foregroundStyle(.brown)
+                        .accessibilityLabel("Uses a stretch you marked")
+                }
+                if let trail = loop.trailFraction, trail >= 0.05 {
+                    Label(trail.formatted(.percent.precision(.fractionLength(0))), systemImage: "figure.hiking")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.brown)
+                        .accessibilityLabel("\(trail.formatted(.percent.precision(.fractionLength(0)))) on trails")
+                } else if let park = loop.parkFraction, park >= 0.05 {
                     Label(park.formatted(.percent.precision(.fractionLength(0))), systemImage: "tree.fill")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.green)
@@ -809,20 +1001,40 @@ struct ContentView: View {
         }
 
         let finder = LoopFinder(targetMiles: targetMiles, removeDeadEnds: removeDeadEnds)
+        finder.closedStretches = badStretches.filter { $0.stretchKind == .closed }.map(\.coordinates)
         let target = targetMiles * LoopFinder.metersPerMile
+        let aimRange = (target * 0.1)...(target * 0.4)
+        var trailArea: TrailArea?
+        if useTrailData {
+            do {
+                trailArea = try await TrailService.area(around: start, radius: target * 0.5)
+                finder.aimBearings = TrailService.bearings(in: trailArea!, from: start, distance: aimRange, count: 2)
+            } catch {
+                message = "Couldn't get trail data from OpenStreetMap: \(error.localizedDescription)"
+            }
+        }
         if preferParks {
             let parks = await ParkFinder.parks(near: start, radius: target * 0.5)
             finder.parks = parks
-            finder.aimBearings = ParkFinder.bearings(toward: parks, from: start, distance: (target * 0.1)...(target * 0.4), count: 3)
+            for b in ParkFinder.bearings(toward: parks, from: start, distance: aimRange, count: 3)
+            where finder.aimBearings.count < 3 && finder.aimBearings.allSatisfy({ ParkFinder.angleBetween($0, b) >= 40 }) {
+                finder.aimBearings.append(b)
+            }
             #if DEBUG
-            print("[parks] \(parks.count) nearby; aiming at \(finder.aimBearings.map { Int($0) })")
+            print("[parks] \(parks.count) nearby")
             #endif
         }
+        #if DEBUG
+        print("[loop] aiming at \(finder.aimBearings.map { Int($0) })")
+        #endif
         finder.onWaiting = { waiting in
             message = waiting ? "Apple Maps asked us to slow down — waiting a moment…" : nil
         }
         do {
-            try await finder.findLoops(from: start) { loop in
+            try await finder.findLoops(from: start) { found in
+                var loop = found
+                if let trailArea { loop.apply(TrailService.info(for: loop.coordinates, in: trailArea)) }
+                markStretches(&loop)
                 loops.append(loop)
                 lookUpElevation(for: loop)
                 camera = .automatic   // zoom to fit the loops found so far
@@ -836,11 +1048,146 @@ struct ContentView: View {
         }
     }
 
+    private func trackRow(_ track: RunningTrack) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.name).font(.headline).lineLimit(1)
+                Text("\(LapTracker.spokenLaps(targetMiles * LoopFinder.metersPerMile / LapTracker.lapLength)) for \(targetMiles.formatted()) mi")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                chosenTrack = nil
+            } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cancel track run")
+            Button {
+                startLapRun(on: track)
+            } label: {
+                Label("Start", systemImage: "figure.run").font(.headline)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+        }
+    }
+
+    private func showNearbyTracks() async {
+        guard let start = await searchStart() else { return }
+        isSearching = true
+        defer { isSearching = false }
+        nearbyTracks = await TrackFinder.tracks(near: start, radius: 8_000, useOpenStreetMap: useTrailData)
+    }
+
+    private func startLapRun(on track: RunningTrack) {
+        let tracker = LapTracker(track: track, targetDistance: targetMiles * LoopFinder.metersPerMile)
+        tracker.start()
+        lapRun = tracker
+        chosenTrack = nil
+        camera = .userLocation(fallback: .automatic)
+        if logToHealth {
+            Task { await HealthLogger.requestAuthorization() }
+        }
+    }
+
+    private func endLapRun() {
+        guard let finished = lapRun else { return }
+        finished.stop()
+        lapRun = nil
+        camera = .automatic
+        if logToHealth {
+            saveToHealth(start: finished.startedAt, route: finished.route)
+        }
+    }
+
+    private func saveToHealth(start: Date, route: [CLLocation]) {
+        Task {
+            do {
+                if try await HealthLogger.saveRun(start: start, end: .now, route: route) {
+                    message = "Run saved to Apple Health."
+                }
+            } catch {
+                message = "Couldn't save the run to Apple Health: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func showNearbyTrails() async {
+        guard let start = await searchStart() else { return }
+        let target = targetMiles * LoopFinder.metersPerMile
+        isSearching = true
+        defer { isSearching = false }
+        do {
+            let area = try await TrailService.area(around: start, radius: target * 0.5)
+            nearbyTrails = TrailOutAndBack.trails(in: area, near: start, maxDistance: target * 0.3)
+        } catch {
+            message = "Couldn't get trail data from OpenStreetMap: \(error.localizedDescription)"
+        }
+    }
+
+    private func runOutAndBack(on trail: NamedTrail) async {
+        guard let start = await searchStart() else { return }
+        isSearching = true
+        defer { isSearching = false }
+        do {
+            let target = targetMiles * LoopFinder.metersPerMile
+            guard var loop = try await TrailOutAndBack.run(on: trail, from: start, targetDistance: target) else {
+                message = "\(trail.name) is too far away or too short for a \(targetMiles.formatted())-mile out-and-back."
+                return
+            }
+            if let area = try? await TrailService.area(around: start, radius: target * 0.5) {
+                loop.apply(TrailService.info(for: loop.coordinates, in: area))
+            }
+            markStretches(&loop)
+            loops = [loop]
+            selectedID = loop.id
+            lookUpElevation(for: loop)
+            message = loop.distance < target * 0.9
+                ? "The trail runs out, so this is \(Self.milesLabel(loop.distance)) instead of \(targetMiles.formatted()) mi."
+                : nil
+            camera = .automatic
+        } catch {
+            message = "Couldn't map a route to \(trail.name): \(error.localizedDescription)"
+        }
+    }
+
+    /// Notes which marked stretches (muddy, too steep) a loop uses.
+    private func markStretches(_ loop: inout RunLoop) {
+        loop.markedKinds = StretchMarking.stretches(usedBy: loop.coordinates, from: badStretches).map(\.stretchKind)
+    }
+
+    /// The chosen start, or the current location.
+    private func searchStart() async -> CLLocationCoordinate2D? {
+        if let customStart { return customStart.coordinate }
+        let here = await currentLocation()
+        if here == nil { message = "Couldn't get your location. Check that location access is allowed in Settings." }
+        return here
+    }
+
     /// Once a search ends, list the best loops first: those running most
     /// through parks.
     private func rankLoops() {
-        guard preferParks else { return }
-        loops.sort { ($0.parkFraction ?? 0) > ($1.parkFraction ?? 0) }
+        if markSteepParts, useTrailData {
+            // Wet: least slippery dirt first.
+            loops.sort { $0.steepDistance < $1.steepDistance }
+        } else if preferParks || useTrailData {
+            let score = { (loop: RunLoop) in max(loop.trailFraction ?? 0, loop.parkFraction ?? 0) }
+            loops.sort { score($0) > score($1) }
+        }
+    }
+
+    /// Looks up trail share and surfaces for a loop that doesn't have them
+    /// (a saved loop being opened), when trail data is on.
+    private func lookUpTrails(for loop: RunLoop) {
+        guard useTrailData, loop.trailFraction == nil, let start = loop.coordinates.first else { return }
+        Task {
+            let reach = max(loop.metrics.reach + 200, 1_000)
+            guard let area = try? await TrailService.area(around: start, radius: reach),
+                  let index = loops.firstIndex(where: { $0.id == loop.id }) else { return }
+            loops[index].apply(TrailService.info(for: loops[index].coordinates, in: area))
+        }
     }
 
     private func currentLocation() async -> CLLocationCoordinate2D? {

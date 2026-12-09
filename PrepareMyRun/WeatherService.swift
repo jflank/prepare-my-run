@@ -189,7 +189,8 @@ struct RunConditions: Equatable {
             let inches = rainLast48h.formatted(.number.precision(.fractionLength(2)))
             let rainingNow = Self.rainCodes.contains(weatherCode)
             let reason = rainingNow ? "Raining now" : "\(inches) in of rain in the last 2 days"
-            return "\(reason) · trails may be muddy, steep parts are marked red"
+            let steep = UserDefaults.standard.bool(forKey: SettingsKey.useTrailData) ? "steep dirt is" : "steep parts are"
+            return "\(reason) · trails may be muddy, \(steep) marked red"
         }
     }
 }

@@ -27,8 +27,8 @@ struct RunActivityWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        if let turn = state.nextTurn, !state.isFinished {
-                            Label(turn, systemImage: "arrow.turn.up.right")
+                        if let detail = state.detail, !state.isFinished {
+                            Label(detail, systemImage: state.detailSymbol ?? "figure.run")
                                 .font(.caption.weight(.semibold))
                                 .lineLimit(1)
                         }
@@ -75,7 +75,7 @@ private struct LockScreenView: View {
     private var title: String {
         if state.isFinished { return "Loop complete" }
         if state.isOffRoute { return "Off route · head back to the loop" }
-        if let turn = state.nextTurn { return "Next: \(turn)" }
+        if let detail = state.detail { return detail }
         return "\(attributes.directionLabel) loop · \(attributes.totalMiles.formatted(.number.precision(.fractionLength(1)))) mi"
     }
 }
@@ -91,7 +91,7 @@ private struct StatusIcon: View {
     static func symbol(for state: RunActivityAttributes.ContentState) -> String {
         if state.isFinished { return "checkmark.circle.fill" }
         if state.isOffRoute { return "exclamationmark.triangle.fill" }
-        if state.nextTurn != nil { return "arrow.turn.up.right" }
+        if state.detail != nil, let symbol = state.detailSymbol { return symbol }
         return "figure.run"
     }
 

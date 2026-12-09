@@ -7,6 +7,6 @@ struct PrepareMyRunApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(for: SavedLoop.self)
+        .modelContainer(for: [SavedLoop.self, BadStretch.self])
     }
 }

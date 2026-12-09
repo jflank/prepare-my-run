@@ -42,6 +42,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Prepare My Run
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Prepare My Run reads your running workouts and their routes to show past runs on a map, colored by pace."
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Prepare My Run saves your runs to Apple Health as workouts, with distance and route."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Prepare My Run uses your location to find running loops that start and end where you are."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

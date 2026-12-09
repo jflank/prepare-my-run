@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		008A532582C3079925C76097 /* SavedLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */; };
 		141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B129955629D42FAC6679CA /* StartPickerView.swift */; };
+		2E93007F89B6A93EAA81E9FB /* LapMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D68981DDC29F82D66D98F1D /* LapMode.swift */; };
 		3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A50A9677BB05924753D04F /* WeatherBadge.swift */; };
 		408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC452733657E32EF791996AF /* LoopFinder.swift */; };
 		4EF2B9629A8C30480A072A8F /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */; };
@@ -16,16 +17,21 @@
 		5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */; };
 		62E56B12F113360E44EC1811 /* RunActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91E6DBC05D1492A3A335E584 /* RunActivityWidget.swift */; };
 		650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B833467FE34BCDC2E1333CA1 /* RunTracker.swift */; };
+		6C9865A46FAEC539B2599618 /* BadStretches.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6CC0A1A132923BF5891A16 /* BadStretches.swift */; };
+		7732492018E34A9FEDA54D56 /* RouteDrawing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69632F150D895DCDA24AC11 /* RouteDrawing.swift */; };
 		7BE130A9E7FE053721E5E45F /* HealthLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */; };
 		938DAE5B2379D1139DE1C7D1 /* PrepareMyRunWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9ED13AD9C9AFF033FA166019 /* WalkingDirections.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6E199C6916A31DC6333AFB /* WalkingDirections.swift */; };
+		A0637B0D7E3C8102880BDF66 /* TrailOutAndBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14ADCBFAE5276F4CDA9AA9EF /* TrailOutAndBack.swift */; };
 		B5E53A68B1C329DE5A1D6EE8 /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */; };
 		B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */; };
 		BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */; };
 		C20D5B8BE7E28536074945CD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */; };
+		C2B6175123CFB46274653B53 /* TrailService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A550625C5B4536440D629B3 /* TrailService.swift */; };
 		C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DDDF369453EA5E6564347D /* RunActivityAttributes.swift */; };
 		C95BC6DA32A5218246353E74 /* ElevationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */; };
 		CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D74AFFE5BDC546BAB18987 /* ContentView.swift */; };
+		D0F8451BE142630F9013D6AF /* RunHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36B0BBA27882E7A5D118D794 /* RunHistory.swift */; };
 		D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */; };
 		F2A51C3FD1D07EB3BDE38AB6 /* DeadEndRemover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */; };
 		F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */; };
@@ -59,10 +65,14 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0A550625C5B4536440D629B3 /* TrailService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailService.swift; sourceTree = "<group>"; };
+		0D68981DDC29F82D66D98F1D /* LapMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LapMode.swift; sourceTree = "<group>"; };
 		1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAnalysis.swift; sourceTree = "<group>"; };
+		14ADCBFAE5276F4CDA9AA9EF /* TrailOutAndBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailOutAndBack.swift; sourceTree = "<group>"; };
 		2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
 		2F2F28B60CB8864099A61627 /* PrepareMyRun.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PrepareMyRun.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthLogger.swift; sourceTree = "<group>"; };
+		36B0BBA27882E7A5D118D794 /* RunHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunHistory.swift; sourceTree = "<group>"; };
 		60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoop.swift; sourceTree = "<group>"; };
 		62A50A9677BB05924753D04F /* WeatherBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherBadge.swift; sourceTree = "<group>"; };
 		63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PrepareMyRunWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -78,6 +88,7 @@
 		AA6E199C6916A31DC6333AFB /* WalkingDirections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingDirections.swift; sourceTree = "<group>"; };
 		AC452733657E32EF791996AF /* LoopFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopFinder.swift; sourceTree = "<group>"; };
 		B4F133C7A28BD230C7CEB630 /* RouteGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteGeometry.swift; sourceTree = "<group>"; };
+		B69632F150D895DCDA24AC11 /* RouteDrawing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteDrawing.swift; sourceTree = "<group>"; };
 		B833467FE34BCDC2E1333CA1 /* RunTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunTracker.swift; sourceTree = "<group>"; };
 		BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevationService.swift; sourceTree = "<group>"; };
 		C630A880EA253184F130275D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -87,6 +98,7 @@
 		EA6C433E76130B52314544C1 /* RunVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunVoice.swift; sourceTree = "<group>"; };
 		EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressSearch.swift; sourceTree = "<group>"; };
 		F4B129955629D42FAC6679CA /* StartPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartPickerView.swift; sourceTree = "<group>"; };
+		FA6CC0A1A132923BF5891A16 /* BadStretches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadStretches.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -104,17 +116,21 @@
 			isa = PBXGroup;
 			children = (
 				EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */,
+				FA6CC0A1A132923BF5891A16 /* BadStretches.swift */,
 				95D74AFFE5BDC546BAB18987 /* ContentView.swift */,
 				9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */,
 				BF7FCB3ED1FF74A4C8F036F9 /* ElevationService.swift */,
 				326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */,
 				8400D9C48F4B6EED90778D4F /* Info.plist */,
+				0D68981DDC29F82D66D98F1D /* LapMode.swift */,
 				AC452733657E32EF791996AF /* LoopFinder.swift */,
 				7BE23896AA6D6835DAA188FB /* ParkFinder.swift */,
 				7594E7D68B68E6B0D18A8F4F /* PrepareMyRun.entitlements */,
 				95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */,
 				1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */,
+				B69632F150D895DCDA24AC11 /* RouteDrawing.swift */,
 				B4F133C7A28BD230C7CEB630 /* RouteGeometry.swift */,
+				36B0BBA27882E7A5D118D794 /* RunHistory.swift */,
 				E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */,
 				B833467FE34BCDC2E1333CA1 /* RunTracker.swift */,
 				EA6C433E76130B52314544C1 /* RunVoice.swift */,
@@ -122,6 +138,8 @@
 				64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */,
 				CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */,
 				F4B129955629D42FAC6679CA /* StartPickerView.swift */,
+				14ADCBFAE5276F4CDA9AA9EF /* TrailOutAndBack.swift */,
+				0A550625C5B4536440D629B3 /* TrailService.swift */,
 				E84B5599314835F2CD03736F /* Turns.swift */,
 				AA6E199C6916A31DC6333AFB /* WalkingDirections.swift */,
 				62A50A9677BB05924753D04F /* WeatherBadge.swift */,
@@ -240,16 +258,20 @@
 			buildActionMask = 2147483647;
 			files = (
 				D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */,
+				6C9865A46FAEC539B2599618 /* BadStretches.swift in Sources */,
 				CC764B02BE9FBE026BE011F7 /* ContentView.swift in Sources */,
 				F2A51C3FD1D07EB3BDE38AB6 /* DeadEndRemover.swift in Sources */,
 				C95BC6DA32A5218246353E74 /* ElevationService.swift in Sources */,
 				7BE130A9E7FE053721E5E45F /* HealthLogger.swift in Sources */,
+				2E93007F89B6A93EAA81E9FB /* LapMode.swift in Sources */,
 				408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */,
 				FEB0C29A5B4B788B80F47DC7 /* ParkFinder.swift in Sources */,
 				F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */,
 				B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */,
+				7732492018E34A9FEDA54D56 /* RouteDrawing.swift in Sources */,
 				52F9B090BBD4847E074FE12C /* RouteGeometry.swift in Sources */,
 				C68825350F863A7D5AA0A8ED /* RunActivityAttributes.swift in Sources */,
+				D0F8451BE142630F9013D6AF /* RunHistory.swift in Sources */,
 				5B2D1C9D07F257CAE9E17319 /* RunLiveActivity.swift in Sources */,
 				650736B7968992B54B9BCFEE /* RunTracker.swift in Sources */,
 				F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */,
@@ -257,6 +279,8 @@
 				BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */,
 				C20D5B8BE7E28536074945CD /* SettingsView.swift in Sources */,
 				141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */,
+				A0637B0D7E3C8102880BDF66 /* TrailOutAndBack.swift in Sources */,
+				C2B6175123CFB46274653B53 /* TrailService.swift in Sources */,
 				F5A2B7548143322D1033251C /* Turns.swift in Sources */,
 				9ED13AD9C9AFF033FA166019 /* WalkingDirections.swift in Sources */,
 				3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */,
@@ -436,6 +460,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PrepareMyRun/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prepare My Run";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Prepare My Run reads your running workouts and their routes to show past runs on a map, colored by pace.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Prepare My Run saves your runs to Apple Health as workouts, with distance and route.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prepare My Run uses your location to find running loops that start and end where you are.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -461,6 +486,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PrepareMyRun/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Prepare My Run";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Prepare My Run reads your running workouts and their routes to show past runs on a map, colored by pace.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Prepare My Run saves your runs to Apple Health as workouts, with distance and route.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Prepare My Run uses your location to find running loops that start and end where you are.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

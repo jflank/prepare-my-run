@@ -13,8 +13,11 @@ struct RunActivityAttributes: ActivityAttributes {
         var isFinished: Bool
         /// The runner has strayed from the loop.
         var isOffRoute = false
-        /// The next turn, when turn directions are on ("Turn left onto Ralston Ave").
-        var nextTurn: String?
+        /// An extra line: the next turn when directions are on ("Next: Turn
+        /// left onto Ralston Ave"), or the lap on a track ("Lap 3 of 12.5").
+        var detail: String?
+        /// SF Symbol for `detail`.
+        var detailSymbol: String?
 
         var fractionDone: Double {
             let total = doneMiles + leftMiles

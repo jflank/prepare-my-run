@@ -33,15 +33,53 @@ struct RunLoop: Identifiable {
     /// every 10 m. A wet dirt trail this steep is easy to slip on.
     static let steepGrade = 0.10
 
+    /// Steep parts (distance along the loop, meters), once elevation is looked up.
+    var steepRanges: [ClosedRange<Double>]?
+    /// Unpaved parts, from OpenStreetMap, when trail data is on.
+    var unpavedRanges: [ClosedRange<Double>]?
+    /// Fraction of the loop (0–1) on trails, from OpenStreetMap.
+    var trailFraction: Double?
+    /// Most common trail surface ("dirt", "gravel").
+    var mainSurface: String?
+    /// Steep length on pavement, which isn't marked when surfaces are known.
+    var steepPavedDistance: CLLocationDistance = 0
+    /// Kinds of stretch the runner marked (muddy, too steep) that this loop uses.
+    var markedKinds: [StretchKind] = []
+    /// A name for routes that aren't compass-direction loops
+    /// ("Sawyer Camp Trail out-and-back", "Drawn route").
+    var name: String?
+
+    /// Short label for chips: the name, or the compass direction.
+    var shortLabel: String { name ?? compassLabel }
+
     /// Fills in `elevationGain` and `steepStretches` from an elevation profile.
     mutating func apply(_ profile: ElevationService.Profile) {
         elevationGain = profile.gain
+        steepRanges = profile.steepStretches(minimumGrade: Self.steepGrade)
+        refreshSteepStretches()
+    }
+
+    /// Fills in trail share and unpaved parts from OpenStreetMap data.
+    mutating func apply(_ trail: TrailInfo) {
+        trailFraction = trail.trailFraction
+        unpavedRanges = trail.unpavedRanges
+        mainSurface = trail.mainSurface
+        refreshSteepStretches()
+    }
+
+    /// Marks steep parts. When surfaces are known, only unpaved steep parts
+    /// are marked, since that's where mud makes you slip; steep pavement is
+    /// counted separately.
+    private mutating func refreshSteepStretches() {
+        guard let steep = steepRanges else { return }
+        let marked = unpavedRanges.map { TrailService.intersect(steep, $0) } ?? steep
         let cumulative = RouteGeometry.cumulativeDistances(coordinates)
-        let stretches = profile.steepStretches(minimumGrade: Self.steepGrade)
-        steepStretches = stretches.map {
+        steepStretches = marked.map {
             RouteGeometry.slice(coordinates, cumulative: cumulative, from: $0.lowerBound, to: $0.upperBound)
         }
-        steepDistance = stretches.reduce(0) { $0 + $1.upperBound - $1.lowerBound }
+        let length: ([ClosedRange<Double>]) -> Double = { $0.reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
+        steepDistance = length(marked)
+        steepPavedDistance = unpavedRanges == nil ? 0 : length(steep) - steepDistance
     }
 
     var miles: Double { distance / LoopFinder.metersPerMile }
@@ -114,6 +152,8 @@ final class LoopFinder {
     var aimBearings: [Double] = []
     /// Parks near the start, for measuring how much of each loop is in one.
     var parks: [Park] = []
+    /// Stretches marked closed: loops along one are rejected.
+    var closedStretches: [[CLLocationCoordinate2D]] = []
     /// Directions within this many degrees of an aimed one aren't also tried.
     static let aimGap = 30.0
 
@@ -198,6 +238,12 @@ final class LoopFinder {
             return nil
         }
 
+        if closedStretches.contains(where: { StretchMarking.uses(best.coordinates, $0) }) {
+            #if DEBUG
+            print("[loop] \(best.compassLabel) REJECTED: uses a stretch marked closed")
+            #endif
+            return nil
+        }
         let closeToHome = best.metrics.reach < minimumReach
         #if DEBUG
         print(String(

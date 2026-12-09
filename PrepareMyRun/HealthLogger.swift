@@ -24,7 +24,7 @@ enum HealthLogger {
     /// Shows the Health permission sheet if the user hasn't been asked yet.
     static func requestAuthorization() async {
         guard isAvailable else { return }
-        try? await store.requestAuthorization(toShare: typesToShare, read: [])
+        try? await store.requestAuthorization(toShare: typesToShare, read: RunHistory.readTypes)
     }
 
     /// Saves a run. Returns false if it was too short, or Health isn't

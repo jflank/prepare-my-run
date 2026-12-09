@@ -39,7 +39,7 @@ final class SavedLoop {
 
     init(loop: RunLoop, startName: String?) {
         id = loop.id
-        name = "\(loop.compassLabel) loop"
+        name = loop.name ?? "\(loop.compassLabel) loop"
         self.startName = startName
         savedAt = .now
         heading = loop.heading
