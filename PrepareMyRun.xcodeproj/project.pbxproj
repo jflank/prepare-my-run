@@ -31,6 +31,7 @@
 		F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */; };
 		F5A2B7548143322D1033251C /* Turns.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84B5599314835F2CD03736F /* Turns.swift */; };
 		F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6C433E76130B52314544C1 /* RunVoice.swift */; };
+		FEB0C29A5B4B788B80F47DC7 /* ParkFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE23896AA6D6835DAA188FB /* ParkFinder.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -67,6 +68,7 @@
 		63DE89DA8AD2B533553CDCC5 /* PrepareMyRunWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PrepareMyRunWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedLoopsView.swift; sourceTree = "<group>"; };
 		7594E7D68B68E6B0D18A8F4F /* PrepareMyRun.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PrepareMyRun.entitlements; sourceTree = "<group>"; };
+		7BE23896AA6D6835DAA188FB /* ParkFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParkFinder.swift; sourceTree = "<group>"; };
 		8400D9C48F4B6EED90778D4F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		91E6DBC05D1492A3A335E584 /* RunActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunActivityWidget.swift; sourceTree = "<group>"; };
 		95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrepareMyRunApp.swift; sourceTree = "<group>"; };
@@ -108,6 +110,7 @@
 				326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */,
 				8400D9C48F4B6EED90778D4F /* Info.plist */,
 				AC452733657E32EF791996AF /* LoopFinder.swift */,
+				7BE23896AA6D6835DAA188FB /* ParkFinder.swift */,
 				7594E7D68B68E6B0D18A8F4F /* PrepareMyRun.entitlements */,
 				95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */,
 				1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */,
@@ -242,6 +245,7 @@
 				C95BC6DA32A5218246353E74 /* ElevationService.swift in Sources */,
 				7BE130A9E7FE053721E5E45F /* HealthLogger.swift in Sources */,
 				408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */,
+				FEB0C29A5B4B788B80F47DC7 /* ParkFinder.swift in Sources */,
 				F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */,
 				B8A387B0AEE80AFDE74C8D4C /* RouteAnalysis.swift in Sources */,
 				52F9B090BBD4847E074FE12C /* RouteGeometry.swift in Sources */,

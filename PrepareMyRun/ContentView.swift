@@ -15,6 +15,7 @@ struct ContentView: View {
     /// Spoken cues during a run (mile splits, off-route). Read by `RunVoice`.
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
+    @AppStorage(SettingsKey.preferParks) private var preferParks = true
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
     @AppStorage(SettingsKey.showWeather) private var showWeather = true
@@ -648,6 +649,9 @@ struct ContentView: View {
             "Gets \(loop.reachMiles.formatted(.number.precision(.fractionLength(1)))) mi from start",
             "\(loop.metrics.repeatedFraction.formatted(.percent.precision(.fractionLength(0)))) retraced",
         ]
+        if let park = loop.parkFraction {
+            parts.append("\(park.formatted(.percent.precision(.fractionLength(0)))) in parks")
+        }
         if showElevation, let gain = loop.elevationGain {
             parts.append("\(ElevationService.feetLabel(gain)) climb")
         }
@@ -699,6 +703,12 @@ struct ContentView: View {
                     .frame(width: 10, height: 10)
                 Text("\(loop.compassLabel) · \(loop.miles, format: .number.precision(.fractionLength(2))) mi")
                     .font(.subheadline.monospacedDigit())
+                if let park = loop.parkFraction, park >= 0.05 {
+                    Label(park.formatted(.percent.precision(.fractionLength(0))), systemImage: "tree.fill")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.green)
+                        .accessibilityLabel("\(park.formatted(.percent.precision(.fractionLength(0)))) in parks")
+                }
                 if showElevation, let gain = loop.elevationGain {
                     Text("↑ \(ElevationService.feetLabel(gain))")
                         .font(.subheadline.monospacedDigit())
@@ -799,6 +809,15 @@ struct ContentView: View {
         }
 
         let finder = LoopFinder(targetMiles: targetMiles, removeDeadEnds: removeDeadEnds)
+        let target = targetMiles * LoopFinder.metersPerMile
+        if preferParks {
+            let parks = await ParkFinder.parks(near: start, radius: target * 0.5)
+            finder.parks = parks
+            finder.aimBearings = ParkFinder.bearings(toward: parks, from: start, distance: (target * 0.1)...(target * 0.4), count: 3)
+            #if DEBUG
+            print("[parks] \(parks.count) nearby; aiming at \(finder.aimBearings.map { Int($0) })")
+            #endif
+        }
         finder.onWaiting = { waiting in
             message = waiting ? "Apple Maps asked us to slow down — waiting a moment…" : nil
         }
@@ -808,12 +827,20 @@ struct ContentView: View {
                 lookUpElevation(for: loop)
                 camera = .automatic   // zoom to fit the loops found so far
             }
+            rankLoops()
             if loops.isEmpty {
                 message = "No loops close to \(targetMiles.formatted()) miles found here. Try again, or start from a different spot."
             }
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    /// Once a search ends, list the best loops first: those running most
+    /// through parks.
+    private func rankLoops() {
+        guard preferParks else { return }
+        loops.sort { ($0.parkFraction ?? 0) > ($1.parkFraction ?? 0) }
     }
 
     private func currentLocation() async -> CLLocationCoordinate2D? {

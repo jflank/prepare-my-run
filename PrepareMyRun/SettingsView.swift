@@ -6,12 +6,14 @@ enum SettingsKey {
     static let showElevation = "showElevation"
     static let logToHealth = "logToHealth"
     static let showWeather = "showWeather"
+    static let preferParks = "preferParks"
 }
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @AppStorage(SettingsKey.removeDeadEnds) private var removeDeadEnds = false
+    @AppStorage(SettingsKey.preferParks) private var preferParks = true
     @AppStorage(SettingsKey.showElevation) private var showElevation = false
     @AppStorage(RunVoice.enabledKey) private var voiceCues = true
     @AppStorage(SettingsKey.logToHealth) private var logToHealth = true
@@ -26,6 +28,12 @@ struct SettingsView: View {
                     Text("Finding loops")
                 } footer: {
                     Text("Cut out short stretches where a loop runs up a street and turns straight back. Leave off if you like running to the end of a street and back. Applies to the next search.")
+                }
+
+                Section {
+                    Toggle("Prefer parks", isOn: $preferParks)
+                } footer: {
+                    Text("Aim some loops at nearby parks, nature reserves and hiking spots, and list loops that run through parks first. Uses Apple Maps only.")
                 }
 
                 Section {

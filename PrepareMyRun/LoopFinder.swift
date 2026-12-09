@@ -21,6 +21,8 @@ struct RunLoop: Identifiable {
     /// Turns along the loop from Apple Maps' directions, for spoken cues
     /// while the runner learns it. Empty when not known (see `turnsOrGuessed`).
     var turns: [Turn] = []
+    /// Fraction of the loop (0–1) inside nearby parks, when parks were looked up.
+    var parkFraction: Double?
 
     /// `turns`, or if there are none, turns worked out from the line's shape.
     var turnsOrGuessed: [Turn] {
@@ -107,6 +109,13 @@ final class LoopFinder {
 
     /// Cut dead-end spurs out of each route (see `DeadEndRemover`).
     let removeDeadEnds: Bool
+    /// Compass bearings to aim some loops toward (parks, trails), tried
+    /// first; the rest of the directions are spread evenly around them.
+    var aimBearings: [Double] = []
+    /// Parks near the start, for measuring how much of each loop is in one.
+    var parks: [Park] = []
+    /// Directions within this many degrees of an aimed one aren't also tried.
+    static let aimGap = 30.0
 
     init(targetMiles: Double, removeDeadEnds: Bool = false) {
         targetDistance = targetMiles * Self.metersPerMile
@@ -121,9 +130,15 @@ final class LoopFinder {
         // Randomize the starting direction so "Find again" gives new loops.
         let spacing = 360.0 / Double(directionCount)
         let offset = Double.random(in: 0..<spacing)
+        var headings = Array(aimBearings.prefix(directionCount))
+        for i in 0..<directionCount where headings.count < directionCount {
+            let even = offset + Double(i) * spacing
+            if headings.allSatisfy({ ParkFinder.angleBetween($0, even) >= Self.aimGap }) {
+                headings.append(even)
+            }
+        }
 
-        for i in 0..<directionCount {
-            let heading = offset + Double(i) * spacing
+        for heading in headings {
             // If the direction itself fails, nudge it to either side before
             // giving up: a slightly different angle often avoids the water,
             // park or dead end that broke it.
@@ -232,7 +247,8 @@ final class LoopFinder {
             coordinates: coordinates,
             distance: distance,
             metrics: RouteAnalysis.metrics(for: coordinates, start: start),
-            turns: TurnFinder.turns(from: legs)
+            turns: TurnFinder.turns(from: legs),
+            parkFraction: parks.isEmpty ? nil : ParkFinder.parkFraction(of: coordinates, parks: parks)
         )
     }
 
