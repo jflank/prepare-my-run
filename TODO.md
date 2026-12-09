@@ -15,6 +15,13 @@
 - [x] **Trim dead-end spurs (optional).** A setting, off by default, cuts out short out-and-back stubs.
 - [x] **Log runs to Apple Health** as a workout with distance and route (HealthKit).
 
+## Finding loops
+
+- [ ] **Snap waypoints to the water's edge.** Near the bay, a lake or a reservoir, a waypoint can land in the water or just past it. Apple Maps then routes to the nearest reachable point, often by a long detour, or the direction fails and gets retried at ±20°. Instead, when a waypoint falls in water or within ~100 m of it, move it to the closest point on the shore, ideally a shoreline path. A waterfront loop is usually a good run anyway. Notes:
+  - **Finding the water:** MapKit has no water polygons. Options are OpenStreetMap (`natural=water`, `natural=coastline`, `waterway=riverbank`) through the existing trail-data download, which means opt-in only, or a cheap MapKit check: reverse-geocode the waypoint and treat an `inlandWater`/`ocean` result as "in water", then step back toward the start until it isn't.
+  - **Where to snap:** the nearest point on the shoreline, nudged ~20 m inland, or better, the nearest point on a footway or path that runs along the shore (the OpenStreetMap trail data already has these).
+  - **Distance:** snapping shortens that side of the triangle, so the usual grow-and-retry rescaling should move the other waypoint out to make up the distance.
+
 ## Off-road ideas
 
 MapKit walking directions already use park paths, but don't say which parts of a route are trail vs. road, can't be told to prefer trails, and miss many rural dirt trails.
