@@ -50,6 +50,12 @@ struct ContentView: View {
     /// A way back to the start found mid-run, waiting for the runner to confirm.
     @State private var wayBack: WayBack?
     @State private var isFindingWayBack = false
+    /// Loops run most of the way round this session but not saved yet, so a
+    /// save right after the run counts it.
+    @State private var completedUnsavedRuns: Set<RunLoop.ID> = []
+    /// Set after the second run of a saved loop, to say directions are now off.
+    @State private var directionsNoticeLoopID: RunLoop.ID?
+    @State private var noticeVoice = RunVoice()
 
     @Environment(\.modelContext) private var modelContext
     @Query private var savedLoops: [SavedLoop]
@@ -114,6 +120,20 @@ struct ContentView: View {
             } else {
                 controlPanel
             }
+        }
+        .alert("Turn directions off", isPresented: Binding(
+            get: { directionsNoticeLoopID != nil },
+            set: { if !$0 { directionsNoticeLoopID = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+            Button("Keep directions") {
+                if let saved = savedLoops.first(where: { $0.id == directionsNoticeLoopID }) {
+                    saved.keepDirections = true
+                    try? modelContext.save()
+                }
+            }
+        } message: {
+            Text(Self.directionsOffNotice)
         }
         .sheet(isPresented: $showingSettings) {
             SettingsView()
@@ -407,6 +427,18 @@ struct ContentView: View {
             if let wayBack {
                 wayBackCard(wayBack, run: run)
             }
+            if run.givesDirections, !run.isFinished, !run.isOffRoute, let turn = run.nextTurn {
+                HStack {
+                    Label(turn.instruction, systemImage: "arrow.turn.up.right")
+                        .font(.headline)
+                        .lineLimit(2)
+                    Spacer()
+                    Text(Self.feetLabel(turn.distance))
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 4)
+            }
             HStack {
                 runStat("Done", meters: run.progress)
                 Divider().frame(height: 44)
@@ -423,6 +455,17 @@ struct ContentView: View {
                 .buttonStyle(.bordered)
                 .controlSize(.large)
                 .accessibilityLabel(voiceCues ? "Mute voice cues" : "Turn on voice cues")
+
+                Button {
+                    run.givesDirections.toggle()
+                } label: {
+                    Image(systemName: run.givesDirections ? "arrow.triangle.turn.up.right.diamond.fill" : "arrow.triangle.turn.up.right.diamond")
+                        .font(.headline)
+                        .frame(width: 28)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .accessibilityLabel(run.givesDirections ? "Turn off turn directions" : "Turn on turn directions")
 
                 if !run.isFinished {
                     Button {
@@ -500,6 +543,14 @@ struct ContentView: View {
         .background(.green.opacity(0.15), in: .rect(cornerRadius: 12))
     }
 
+    static let directionsOffNotice = "You've run this loop twice. Turn directions are off for it from now on."
+
+    /// "200 ft" for short distances, "0.3 mi" beyond about 0.1 mi.
+    static func feetLabel(_ meters: CLLocationDistance) -> String {
+        let feet = meters * 3.28084
+        return feet < 1000 ? "\(Int((feet / 10).rounded() * 10)) ft" : milesLabel(meters)
+    }
+
     private func runStat(_ title: String, meters: CLLocationDistance) -> some View {
         VStack(spacing: 2) {
             Text(title)
@@ -519,7 +570,9 @@ struct ContentView: View {
         if let existing = savedLoops.first(where: { $0.id == loop.id }) {
             modelContext.delete(existing)
         } else {
-            modelContext.insert(SavedLoop(loop: loop, startName: customStart?.name))
+            let saved = SavedLoop(loop: loop, startName: customStart?.name)
+            if completedUnsavedRuns.contains(loop.id) { saved.runCount = 1 }
+            modelContext.insert(saved)
         }
         try? modelContext.save()
         #if DEBUG
@@ -540,7 +593,8 @@ struct ContentView: View {
     }
 
     private func startRun(on loop: RunLoop) {
-        let tracker = RunTracker(loop: loop)
+        let saved = savedLoops.first { $0.id == loop.id }
+        let tracker = RunTracker(loop: loop, givesDirections: saved?.givesDirections ?? true)
         tracker.start()
         run = tracker
         camera = .userLocation(followsHeading: true, fallback: .automatic)
@@ -555,6 +609,7 @@ struct ContentView: View {
         finished.stop()
         run = nil
         wayBack = nil
+        countRun(finished)
         camera = .automatic
         if logToHealth {
             let start = finished.startedAt, route = finished.route
@@ -567,6 +622,24 @@ struct ContentView: View {
                     message = "Couldn't save the run to Apple Health: \(error.localizedDescription)"
                 }
             }
+        }
+    }
+
+    /// Counts a run that got most of the way round toward the loop's
+    /// "learning" runs, after which turn directions stop.
+    private func countRun(_ finished: RunTracker) {
+        guard finished.totalDistance > 0, finished.progress >= 0.8 * finished.totalDistance else { return }
+        let id = finished.loop.id
+        guard let saved = savedLoops.first(where: { $0.id == id }) else {
+            completedUnsavedRuns.insert(id)
+            message = "Nice run! Tap the bookmark to save this loop. Turn directions stop after you've run it twice."
+            return
+        }
+        saved.runCount += 1
+        try? modelContext.save()
+        if saved.runCount == RunTracker.learningRuns, !saved.keepDirections {
+            directionsNoticeLoopID = id
+            noticeVoice.say(Self.directionsOffNotice)
         }
     }
 

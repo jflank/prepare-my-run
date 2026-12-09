@@ -29,6 +29,7 @@
 		D3F5A554BF5D2DE520DBF61A /* AddressSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */; };
 		F2A51C3FD1D07EB3BDE38AB6 /* DeadEndRemover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7FF2EFDEDADD3747C62B4A /* DeadEndRemover.swift */; };
 		F57815DAFA1290CCD020EC57 /* PrepareMyRunApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95591D4FC1E29D40D017F938 /* PrepareMyRunApp.swift */; };
+		F5A2B7548143322D1033251C /* Turns.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84B5599314835F2CD03736F /* Turns.swift */; };
 		F6DB030910C3CDBB7FB8B5E6 /* RunVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA6C433E76130B52314544C1 /* RunVoice.swift */; };
 /* End PBXBuildFile section */
 
@@ -80,6 +81,7 @@
 		C630A880EA253184F130275D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		E7027FCD7C84E8D1D24CD8E9 /* RunLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunLiveActivity.swift; sourceTree = "<group>"; };
+		E84B5599314835F2CD03736F /* Turns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Turns.swift; sourceTree = "<group>"; };
 		EA6C433E76130B52314544C1 /* RunVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunVoice.swift; sourceTree = "<group>"; };
 		EBD79DBB5F49B3235B6E1B7F /* AddressSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressSearch.swift; sourceTree = "<group>"; };
 		F4B129955629D42FAC6679CA /* StartPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartPickerView.swift; sourceTree = "<group>"; };
@@ -117,6 +119,7 @@
 				64C95C82C1622E1FD46128EA /* SavedLoopsView.swift */,
 				CEB6EDE7BA23B0A02845E654 /* SettingsView.swift */,
 				F4B129955629D42FAC6679CA /* StartPickerView.swift */,
+				E84B5599314835F2CD03736F /* Turns.swift */,
 				AA6E199C6916A31DC6333AFB /* WalkingDirections.swift */,
 				62A50A9677BB05924753D04F /* WeatherBadge.swift */,
 				2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */,
@@ -250,6 +253,7 @@
 				BC9D449C2435FDCE20A8A4CC /* SavedLoopsView.swift in Sources */,
 				C20D5B8BE7E28536074945CD /* SettingsView.swift in Sources */,
 				141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */,
+				F5A2B7548143322D1033251C /* Turns.swift in Sources */,
 				9ED13AD9C9AFF033FA166019 /* WalkingDirections.swift in Sources */,
 				3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */,
 				4EF2B9629A8C30480A072A8F /* WeatherService.swift in Sources */,

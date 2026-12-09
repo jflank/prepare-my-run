@@ -38,7 +38,21 @@ final class RunTracker {
     /// Fixes in a row beyond `maxMatchDistance` before warning (one bad fix isn't enough).
     static let offRouteFixesNeeded = 2
 
+    /// Turn directions are spoken on this many runs of a saved loop.
+    nonisolated static let learningRuns = 2
+    /// A turn is announced this far before it (about 200 ft).
+    static let turnWarningDistance: CLLocationDistance = 60
+    /// A turn's point must be this close to the route to be placed on it.
+    static let turnMatchDistance: CLLocationDistance = 25
+
     let loop: RunLoop
+    /// Speak each turn a little before it, and show it in the run panel and
+    /// on the lock screen. Can be switched during the run.
+    var givesDirections: Bool {
+        didSet { finishUpdate(distance: distanceFromRoute ?? 0) }
+    }
+    /// The next turn on the route and how far ahead it is, in meters.
+    private(set) var nextTurn: (instruction: String, distance: CLLocationDistance)?
     /// Length of the loop's line, in meters.
     private(set) var totalDistance: CLLocationDistance
 
@@ -84,9 +98,13 @@ final class RunTracker {
     /// Dead ends on the loop (out and back along the same street), in order.
     private var spurs: [DeadEndRemover.Spur]
     private var announcedSkip = false
+    /// Turns placed on the route, in order: distance along it, and what to say.
+    private var turnAlongs: [(along: Double, instruction: String)] = []
+    private var lastAnnouncedTurn = -Double.infinity
 
-    init(loop: RunLoop) {
+    init(loop: RunLoop, givesDirections: Bool = true) {
         self.loop = loop
+        self.givesDirections = givesDirections
         let origin = loop.coordinates.first ?? CLLocationCoordinate2D()
         self.origin = origin
         metersPerDegreeLon = 111_320.0 * cos(origin.latitude * .pi / 180)
@@ -101,6 +119,39 @@ final class RunTracker {
         self.cumulative = cumulative
         totalDistance = cumulative.last ?? 0
         spurs = DeadEndRemover.findSpurs(in: points)
+        turnAlongs = place(loop.turnsOrGuessed, from: 0)
+    }
+
+    /// Finds where each turn falls along the route, in order, starting `from`
+    /// meters in. Turns that can't be placed are left out.
+    private func place(_ turns: [Turn], from start: Double) -> [(along: Double, instruction: String)] {
+        var minAlong = start
+        return turns.compactMap { turn in
+            guard let along = firstClosePoint(to: project(turn.coordinate), from: minAlong) else { return nil }
+            minAlong = along
+            return (along, turn.instruction)
+        }
+    }
+
+    /// The first place, at or after `minAlong`, where the route passes within
+    /// `turnMatchDistance` of `p`: the closest point of that pass.
+    private func firstClosePoint(to p: SIMD2<Double>, from minAlong: Double) -> Double? {
+        var best: (distance: Double, along: Double)?
+        for i in 0..<max(points.count - 1, 0) where cumulative[i + 1] >= minAlong {
+            let a = points[i], ab = points[i + 1] - a
+            let segmentLength = cumulative[i + 1] - cumulative[i]
+            // Only the part of the segment at or after `minAlong`.
+            let tMin = segmentLength > 0 ? min(max((minAlong - cumulative[i]) / segmentLength, 0), 1) : 0
+            let t = segmentLength > 0 ? min(max(((p - a) * ab).sum() / (segmentLength * segmentLength), tMin), 1) : 0
+            let along = cumulative[i] + t * segmentLength
+            let distance = Self.length(p - (a + ab * t))
+            if distance <= Self.turnMatchDistance {
+                if best == nil || distance < best!.distance { best = (distance, along) }
+            } else if best != nil {
+                break   // That pass is over.
+            }
+        }
+        return best?.along
     }
 
     private static func cumulativeDistances(_ points: [SIMD2<Double>]) -> [Double] {
@@ -117,6 +168,10 @@ final class RunTracker {
     private func restart(at along: Double) {
         guard let i = cumulative.lastIndex(where: { $0 <= along }), i < points.count - 1 else { return }
         let joinPoint = point(at: along)
+        let oldTotal = totalDistance
+        turnAlongs = turnAlongs
+            .map { ($0.along >= along ? $0.along - along : $0.along + oldTotal - along, $0.instruction) }
+            .sorted { $0.0 < $1.0 }
         // The loop's first and last points are both the start, so skip the first.
         points = [joinPoint] + points[(i + 1)...] + points[1..<(i + 1)] + [joinPoint]
         cumulative = Self.cumulativeDistances(points)
@@ -147,6 +202,11 @@ final class RunTracker {
         cumulative = Self.cumulativeDistances(points)
         let removed = totalDistance - (cumulative.last ?? 0)
         totalDistance = cumulative.last ?? 0
+        turnAlongs = turnAlongs.compactMap {
+            if $0.along <= spur.start { return $0 }
+            if $0.along >= spur.end { return ($0.along - removed, $0.instruction) }
+            return nil
+        }
         spurs = spurs.filter { $0 != spur }.map {
             $0.start >= spur.end ? .init(start: $0.start - removed, end: $0.end - removed) : $0
         }
@@ -166,20 +226,23 @@ final class RunTracker {
     /// Replaces the rest of the route, from where the runner is now, with
     /// `newWay` (which should start near them and end at the finish). Miles
     /// done carry over; miles left follow the new route.
-    func replaceRest(with newWay: [CLLocationCoordinate2D]) {
+    func replaceRest(with newWay: [CLLocationCoordinate2D], turns newTurns: [Turn] = []) {
         guard newWay.count > 1 else { return }
         let done = points.indices.filter { cumulative[$0] < progress }.map { points[$0] }
         points = done + [point(at: progress)] + newWay.map(project)
         cumulative = Self.cumulativeDistances(points)
         totalDistance = cumulative.last ?? 0
         spurs = DeadEndRemover.findSpurs(in: points).filter { $0.start >= progress }
+        turnAlongs = turnAlongs.filter { $0.along <= progress }
+            + place(newTurns.isEmpty ? TurnFinder.turns(fromLine: newWay) : newTurns, from: progress)
         isOffRoute = false
         offRouteFixes = 0
         #if DEBUG
         print(String(format: "[run] new way back: loop now %.2f mi, %.2f left", miles(totalDistance), miles(remaining)))
         #endif
         voice.say("New route. \(Self.spokenMiles(miles(remaining))) to go.")
-        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished, isOffRoute: isOffRoute)
+        lastAnnouncedTurn = progress
+        finishUpdate(distance: distanceFromRoute ?? 0)
     }
 
     /// Starts listening for location fixes. Call `stop()` to end.
@@ -295,7 +358,24 @@ final class RunTracker {
     private func finishUpdate(distance bestDistance: CLLocationDistance) {
         checkOffRoute(distance: bestDistance)
         announceProgress()
-        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished, isOffRoute: isOffRoute)
+        announceTurn()
+        liveActivity.update(doneMiles: miles(progress), leftMiles: miles(remaining), isFinished: isFinished,
+                            isOffRoute: isOffRoute, nextTurn: givesDirections ? nextTurn?.instruction : nil)
+    }
+
+    /// Keeps `nextTurn` current, and with directions on, says each turn once
+    /// as it comes within `turnWarningDistance`.
+    private func announceTurn() {
+        guard hasJoinedRoute, !isFinished,
+              let next = turnAlongs.first(where: { $0.along > progress + 5 }) else {
+            nextTurn = nil
+            return
+        }
+        let ahead = next.along - progress
+        nextTurn = (next.instruction, ahead)
+        guard givesDirections, !isOffRoute, ahead <= Self.turnWarningDistance, next.along > lastAnnouncedTurn else { return }
+        lastAnnouncedTurn = next.along
+        voice.say(TurnFinder.spoken(next.instruction, inMeters: ahead))
     }
 
     private func checkOffRoute(distance: CLLocationDistance) {

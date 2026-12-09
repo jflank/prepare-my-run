@@ -26,8 +26,15 @@ struct RunActivityWidget: Widget {
                     Stat(title: "Left", miles: state.leftMiles)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressView(value: state.fractionDone)
-                        .tint(.green)
+                    VStack(spacing: 6) {
+                        if let turn = state.nextTurn, !state.isFinished {
+                            Label(turn, systemImage: "arrow.turn.up.right")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                        }
+                        ProgressView(value: state.fractionDone)
+                            .tint(.green)
+                    }
                 }
             } compactLeading: {
                 StatusIcon(state: state)
@@ -68,6 +75,7 @@ private struct LockScreenView: View {
     private var title: String {
         if state.isFinished { return "Loop complete" }
         if state.isOffRoute { return "Off route · head back to the loop" }
+        if let turn = state.nextTurn { return "Next: \(turn)" }
         return "\(attributes.directionLabel) loop · \(attributes.totalMiles.formatted(.number.precision(.fractionLength(1)))) mi"
     }
 }
@@ -83,6 +91,7 @@ private struct StatusIcon: View {
     static func symbol(for state: RunActivityAttributes.ContentState) -> String {
         if state.isFinished { return "checkmark.circle.fill" }
         if state.isOffRoute { return "exclamationmark.triangle.fill" }
+        if state.nextTurn != nil { return "arrow.turn.up.right" }
         return "figure.run"
     }
 

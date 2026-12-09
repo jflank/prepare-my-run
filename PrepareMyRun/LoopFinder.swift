@@ -18,6 +18,14 @@ struct RunLoop: Identifiable {
     var steepStretches: [[CLLocationCoordinate2D]]?
     /// Total length of `steepStretches`, in meters.
     var steepDistance: CLLocationDistance = 0
+    /// Turns along the loop from Apple Maps' directions, for spoken cues
+    /// while the runner learns it. Empty when not known (see `turnsOrGuessed`).
+    var turns: [Turn] = []
+
+    /// `turns`, or if there are none, turns worked out from the line's shape.
+    var turnsOrGuessed: [Turn] {
+        turns.isEmpty ? TurnFinder.turns(fromLine: coordinates) : turns
+    }
 
     /// Grade (up or down) that counts as steep: 10%, or about 1 m of height
     /// every 10 m. A wet dirt trail this steep is easy to slip on.
@@ -202,10 +210,12 @@ final class LoopFinder {
 
         var coordinates: [CLLocationCoordinate2D] = []
         var distance: CLLocationDistance = 0
+        var legs: [MKRoute] = []
         for (from, to) in [(start, waypointA), (waypointA, waypointB), (waypointB, start)] {
             let route = try await walkingRoute(from: from, to: to)
             distance += route.distance
             coordinates += route.polyline.coordinates
+            legs.append(route)
         }
         if removeDeadEnds {
             let trimmed = DeadEndRemover.removeSpurs(from: coordinates)
@@ -221,7 +231,8 @@ final class LoopFinder {
             heading: heading,
             coordinates: coordinates,
             distance: distance,
-            metrics: RouteAnalysis.metrics(for: coordinates, start: start)
+            metrics: RouteAnalysis.metrics(for: coordinates, start: start),
+            turns: TurnFinder.turns(from: legs)
         )
     }
 

@@ -35,10 +35,10 @@ final class RunLiveActivity {
         }
     }
 
-    func update(doneMiles: Double, leftMiles: Double, isFinished: Bool, isOffRoute: Bool) {
+    func update(doneMiles: Double, leftMiles: Double, isFinished: Bool, isOffRoute: Bool, nextTurn: String? = nil) {
         guard let activity else { return }
-        let state = RunActivityAttributes.ContentState(doneMiles: doneMiles, leftMiles: leftMiles, isFinished: isFinished, isOffRoute: isOffRoute)
-        if let lastSent, lastSent.isFinished == isFinished, lastSent.isOffRoute == isOffRoute,
+        let state = RunActivityAttributes.ContentState(doneMiles: doneMiles, leftMiles: leftMiles, isFinished: isFinished, isOffRoute: isOffRoute, nextTurn: nextTurn)
+        if let lastSent, lastSent.isFinished == isFinished, lastSent.isOffRoute == isOffRoute, lastSent.nextTurn == nextTurn,
            abs(lastSent.doneMiles - doneMiles) < Self.minimumChange {
             return
         }
