@@ -13,6 +13,10 @@ import Observation
 /// The runner can join the loop anywhere: until they first reach it, a fix is
 /// matched against the whole route, and if they join partway round, the loop
 /// is re-cut to start and finish at that spot.
+///
+/// If the loop runs up a short dead end and back, and the runner goes straight
+/// past its entrance, the dead end is dropped from the loop and its length
+/// taken off the total, so miles done and left stay honest.
 @Observable
 @MainActor
 final class RunTracker {
@@ -77,6 +81,9 @@ final class RunTracker {
     /// Whole miles already announced.
     private var announcedMiles = 0
     private var announcedFinish = false
+    /// Dead ends on the loop (out and back along the same street), in order.
+    private var spurs: [DeadEndRemover.Spur]
+    private var announcedSkip = false
 
     init(loop: RunLoop) {
         self.loop = loop
@@ -93,6 +100,7 @@ final class RunTracker {
         self.points = points
         self.cumulative = cumulative
         totalDistance = cumulative.last ?? 0
+        spurs = DeadEndRemover.findSpurs(in: points)
     }
 
     private static func cumulativeDistances(_ points: [SIMD2<Double>]) -> [Double] {
@@ -108,16 +116,41 @@ final class RunTracker {
     /// back to that point.
     private func restart(at along: Double) {
         guard let i = cumulative.lastIndex(where: { $0 <= along }), i < points.count - 1 else { return }
-        let segmentLength = cumulative[i + 1] - cumulative[i]
-        let t = segmentLength > 0 ? (along - cumulative[i]) / segmentLength : 0
-        let joinPoint = points[i] + (points[i + 1] - points[i]) * t
+        let joinPoint = point(at: along)
         // The loop's first and last points are both the start, so skip the first.
         points = [joinPoint] + points[(i + 1)...] + points[1..<(i + 1)] + [joinPoint]
         cumulative = Self.cumulativeDistances(points)
         totalDistance = cumulative.last ?? 0
+        spurs = DeadEndRemover.findSpurs(in: points)
         #if DEBUG
         print(String(format: "[run] joined the loop %.2f mi in; it now starts and finishes there", miles(along)))
         #endif
+    }
+
+    /// The point `along` meters into the route.
+    private func point(at along: Double) -> SIMD2<Double> {
+        guard let i = cumulative.lastIndex(where: { $0 <= along }), i < points.count - 1 else {
+            return along <= 0 ? points[0] : points[points.count - 1]
+        }
+        let segmentLength = cumulative[i + 1] - cumulative[i]
+        let t = segmentLength > 0 ? (along - cumulative[i]) / segmentLength : 0
+        return points[i] + (points[i + 1] - points[i]) * t
+    }
+
+    /// Cuts a dead end out of the route, joining where it leaves and rejoins.
+    /// Returns how much shorter the route got.
+    private func drop(_ spur: DeadEndRemover.Spur) -> Double {
+        let leave = point(at: spur.start), rejoin = point(at: spur.end)
+        let before = points.indices.filter { cumulative[$0] < spur.start }.map { points[$0] }
+        let after = points.indices.filter { cumulative[$0] > spur.end }.map { points[$0] }
+        points = before + [leave, rejoin] + after
+        cumulative = Self.cumulativeDistances(points)
+        let removed = totalDistance - (cumulative.last ?? 0)
+        totalDistance = cumulative.last ?? 0
+        spurs = spurs.filter { $0 != spur }.map {
+            $0.start >= spur.end ? .init(start: $0.start - removed, end: $0.end - removed) : $0
+        }
+        return removed
     }
 
     /// Starts listening for location fixes. Call `stop()` to end.
@@ -158,7 +191,12 @@ final class RunTracker {
         let p = project(location.coordinate)
         // Until the runner reaches the loop, any part of it is fair game.
         let windowStart = hasJoinedRoute ? progress - Self.lookBehind : -.infinity
-        let windowEnd = hasJoinedRoute ? progress + Self.lookAhead : .infinity
+        var windowEnd = hasJoinedRoute ? progress + Self.lookAhead : .infinity
+        // Look past any dead end ahead by its length too, so running past its
+        // entrance finds the route where the dead end rejoins it.
+        for spur in spurs where spur.midpoint > progress && spur.start <= windowEnd {
+            windowEnd += spur.length
+        }
 
         // Nearest point on each segment in the window: (distance from fix, distance along route).
         var candidates: [(distance: Double, along: Double)] = []
@@ -196,9 +234,33 @@ final class RunTracker {
                     return finishUpdate(distance: bestDistance)
                 }
             }
-            progress = min(max(progress, bestAlong), totalDistance)
+            let along = bestAlong > progress ? dropSkippedSpurs(before: bestAlong) : bestAlong
+            progress = min(max(progress, along), totalDistance)
         }
         finishUpdate(distance: bestDistance)
+    }
+
+    /// Progress is about to move to `along`. Any dead end between here and
+    /// there that the runner didn't go at least halfway up was skipped: cut it
+    /// out of the loop. Returns `along` on the shortened route.
+    private func dropSkippedSpurs(before along: Double) -> Double {
+        let skipped = spurs.filter { $0.midpoint > progress && $0.end <= along }
+        guard !skipped.isEmpty else { return along }
+        var along = along
+        // A few steps up the dead end and back don't count once it's gone.
+        progress = min(progress, skipped[0].start)
+        // Latest first, so the earlier ones' positions don't move.
+        for spur in skipped.reversed() {
+            along -= drop(spur)
+            #if DEBUG
+            print(String(format: "[run] skipped a %.0f m dead end at %.2f mi; loop now %.2f mi", spur.length, miles(spur.start), miles(totalDistance)))
+            #endif
+        }
+        if !announcedSkip {
+            announcedSkip = true
+            voice.say("Skipped a dead end. \(Self.spokenMiles(miles(max(totalDistance - along, 0)))) to go.")
+        }
+        return along
     }
 
     private func finishUpdate(distance bestDistance: CLLocationDistance) {

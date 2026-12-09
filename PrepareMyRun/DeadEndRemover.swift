@@ -25,21 +25,60 @@ enum DeadEndRemover {
         let spurCount: Int
     }
 
+    /// A dead-end spur, as distances along the route where it leaves and
+    /// rejoins the rest of the route.
+    struct Spur: Equatable {
+        var start: Double
+        var end: Double
+        var length: Double { end - start }
+        /// About where the turnaround is.
+        var midpoint: Double { (start + end) / 2 }
+    }
+
     static func removeSpurs(from coordinates: [CLLocationCoordinate2D]) -> Result {
         guard coordinates.count > 2 else {
             return Result(coordinates: coordinates, removedDistance: 0, spurCount: 0)
         }
         let projection = Projection(origin: coordinates[0])
         let samples = resample(coordinates.map(projection.point))
+        let ranges = spurRanges(samples)
+        guard !ranges.isEmpty else {
+            return Result(coordinates: coordinates, removedDistance: 0, spurCount: 0)
+        }
+        // Keep each spur's first sample; its return point duplicates it.
+        var kept: [SIMD2<Double>] = []
+        var next = 0
+        for (i, j) in ranges {
+            kept += samples[next...i]
+            next = j + 1
+        }
+        if next < samples.count { kept += samples[next...] }
+        return Result(
+            coordinates: kept.map(projection.coordinate),
+            removedDistance: Double(ranges.reduce(0) { $0 + $1.1 - $1.0 }) * sampleSpacing,
+            spurCount: ranges.count
+        )
+    }
+
+    /// The spurs in a route given as flat x/y meters, in order along it.
+    static func findSpurs(in points: [SIMD2<Double>]) -> [Spur] {
+        guard points.count > 2 else { return [] }
+        let samples = resample(points)
+        let total = zip(points, points.dropFirst()).reduce(0) { $0 + distance($1.0, $1.1) }
+        // Sample k is k × `sampleSpacing` along the route (the last may be closer).
+        return spurRanges(samples).map {
+            Spur(start: Double($0.0) * sampleSpacing, end: min(Double($0.1) * sampleSpacing, total))
+        }
+    }
+
+    /// Sample index pairs (leave, rejoin) of each spur, in order.
+    private static func spurRanges(_ samples: [SIMD2<Double>]) -> [(Int, Int)] {
         let maxSamples = Int(2 * maximumSpurLength / sampleSpacing) + 2
         let minSamples = Int(2 * minimumSpurLength / sampleSpacing)
 
-        var kept: [SIMD2<Double>] = []
-        var removedSamples = 0
-        var spurCount = 0
+        var ranges: [(Int, Int)] = []
         var i = 0
         while i < samples.count {
-            kept.append(samples[i])
             // Longest spur starting here: the route comes back to this point
             // after going out and retracing its steps.
             var spurEnd: Int?
@@ -53,23 +92,13 @@ enum DeadEndRemover {
                 }
             }
             if let spurEnd {
-                removedSamples += spurEnd - i
-                spurCount += 1
+                ranges.append((i, spurEnd))
                 i = spurEnd + 1
-                // The return point duplicates the one just kept.
             } else {
                 i += 1
             }
         }
-
-        guard spurCount > 0 else {
-            return Result(coordinates: coordinates, removedDistance: 0, spurCount: 0)
-        }
-        return Result(
-            coordinates: kept.map(projection.coordinate),
-            removedDistance: Double(removedSamples) * sampleSpacing,
-            spurCount: spurCount
-        )
+        return ranges
     }
 
     /// True if the stretch from `i` to `j` goes out and comes back the same way.
