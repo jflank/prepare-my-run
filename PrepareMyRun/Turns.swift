@@ -17,8 +17,9 @@ struct Turn: Equatable {
 
 enum TurnFinder {
     /// Turns from Apple Maps' steps for each leg of a route. Skips the
-    /// "arrive at destination" step that ends each leg (legs end at
-    /// waypoints, which aren't places the runner stops) and empty ones.
+    /// "start on" step that opens each leg and the "arrive at destination"
+    /// step that ends it (legs meet at waypoints, which aren't places the
+    /// runner stops or turns), and empty ones.
     static func turns(from legs: [MKRoute]) -> [Turn] {
         legs.flatMap { leg in
             leg.steps.compactMap { step -> Turn? in
@@ -26,6 +27,9 @@ enum TurnFinder {
                 guard !text.isEmpty,
                       !text.localizedCaseInsensitiveContains("destination"),
                       !text.localizedCaseInsensitiveContains("arrive"),
+                      // Each leg opens with "Start on X" / "Head north on X":
+                      // not a turn, just where the leg begins.
+                      !text.hasPrefix("Start on"), !text.hasPrefix("Head "),
                       let first = step.polyline.coordinates.first
                 else { return nil }
                 return Turn(coordinate: first, instruction: text)
