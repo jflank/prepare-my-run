@@ -60,7 +60,6 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
 | `PrepareMyRun/SavedLoopsView.swift` | Sheet listing saved loops: open, rename, delete |
 | `PrepareMyRun/AddressSearch.swift` | Type-ahead address and place suggestions, plus lookup of the chosen one |
 | `PrepareMyRun/LoopFinder.swift` | Builds the loops (see below) |
-| `PrepareMyRun/Walls.swift` | Walls (water, rail lines, freeways) learned during a search from the routes already fetched |
 | `PrepareMyRun/DeadEndRemover.swift` | Optionally cuts dead-end spurs (up a street and straight back) out of a route |
 | `PrepareMyRun/SettingsView.swift` | Settings sheet (gear button) |
 | `PrepareMyRun/ElevationService.swift` | Looks up elevation along a loop from Open-Meteo, for its climb and its steep parts |
@@ -99,7 +98,6 @@ Select your phone as the run destination, then under **Signing & Capabilities** 
    Retracing is reported but never counted against a loop. An out-and-back to a good destination is fine.
 6. **Dead ends (optional).** With **Remove dead ends** on in Settings, stretches where a route runs up a street and turns straight back (20–400 m each way) are cut out before measuring, and step 4 re-tunes the loop to make up the distance. Off by default, since running to the end of a street and back can be nice.
 7. **Retry nearby.** If a direction produces no usable loop, the app tries 20° to one side, then the other, and keeps the first that passes. A slightly different angle often gets around the water, park or dead end that broke it.
-8. **Walls.** The routes already fetched show where walls are, at no extra cost: a waypoint Apple Maps couldn't get to (it routes to the nearest point it can reach, so the waypoint is in the water or behind a fence), or a leg from the start that heads straight for its waypoint, then has to go well over twice the straight-line distance round. Each wall is kept as a short straight line for the rest of the search. A later waypoint past one is moved onto it, then slid along it for the distance it would have gone, so the loop follows the shore instead of trying to cross. If a wall that can't be crossed is less than halfway out, that direction is skipped without asking Apple Maps, and the ±20° retries turn away from it.
 
 ### Tuning knobs (`LoopFinder.swift`)
 
@@ -137,7 +135,6 @@ Debug builds accept launch arguments, so a search can run without tapping:
 | `-showTrails` | Look for named trails and open the out-and-back list (prints `[trails] named: …`) |
 | `-autoOutAndBack` | Build an out-and-back on the nearest named trail (needs trail data on) |
 | `-showHistory` | Open the past runs list |
-| `-noWalls` | Don't learn or follow walls, to compare searches |
 | `-fixedHeadings` | Always start the directions at north, so searches can be compared |
 | `-drawDemo` | Draw a route through two waypoints near the start (prints `[draw] …`) |
 
@@ -147,9 +144,7 @@ Each candidate loop is also printed to the console with its distance, reach, rep
 [loop] NW 2.93 mi  reach 1.06 mi (35% of target)  repeated 4%  ok
 [loop] S 2.26 mi  REJECTED: missed the distance
 [loop] retrying at +20°
-[wall] learned at 37.59131,-122.31842 facing 352° (waypoint 533 m out of reach)
-[wall] waypoint at -15° blocked by a wall 1389 m out
-[loop] search used 27 route requests, learned 2 wall(s)
+[loop] search used 62 route requests
 ```
 
 From the command line:
