@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		008A532582C3079925C76097 /* SavedLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60232DFF80A3BB36DBBCFD21 /* SavedLoop.swift */; };
 		141F954AFBE6F1E4109C5925 /* StartPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4B129955629D42FAC6679CA /* StartPickerView.swift */; };
+		1AE4D186B94473CAB33204B2 /* Walls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183513770D3A32A6C2386661 /* Walls.swift */; };
 		2E93007F89B6A93EAA81E9FB /* LapMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D68981DDC29F82D66D98F1D /* LapMode.swift */; };
 		3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62A50A9677BB05924753D04F /* WeatherBadge.swift */; };
 		408F1C634B06DDD80A7508A1 /* LoopFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC452733657E32EF791996AF /* LoopFinder.swift */; };
@@ -69,6 +70,7 @@
 		0D68981DDC29F82D66D98F1D /* LapMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LapMode.swift; sourceTree = "<group>"; };
 		1451AFF26D4873E1EA0BB244 /* RouteAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAnalysis.swift; sourceTree = "<group>"; };
 		14ADCBFAE5276F4CDA9AA9EF /* TrailOutAndBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrailOutAndBack.swift; sourceTree = "<group>"; };
+		183513770D3A32A6C2386661 /* Walls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Walls.swift; sourceTree = "<group>"; };
 		2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
 		2F2F28B60CB8864099A61627 /* PrepareMyRun.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PrepareMyRun.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		326D20CDC2AE1796EE63E3B5 /* HealthLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthLogger.swift; sourceTree = "<group>"; };
@@ -142,6 +144,7 @@
 				0A550625C5B4536440D629B3 /* TrailService.swift */,
 				E84B5599314835F2CD03736F /* Turns.swift */,
 				AA6E199C6916A31DC6333AFB /* WalkingDirections.swift */,
+				183513770D3A32A6C2386661 /* Walls.swift */,
 				62A50A9677BB05924753D04F /* WeatherBadge.swift */,
 				2D9C2DB2C5FF6C517FC6841A /* WeatherService.swift */,
 			);
@@ -283,6 +286,7 @@
 				C2B6175123CFB46274653B53 /* TrailService.swift in Sources */,
 				F5A2B7548143322D1033251C /* Turns.swift in Sources */,
 				9ED13AD9C9AFF033FA166019 /* WalkingDirections.swift in Sources */,
+				1AE4D186B94473CAB33204B2 /* Walls.swift in Sources */,
 				3CB3839F3E3ADDEBD9690232 /* WeatherBadge.swift in Sources */,
 				4EF2B9629A8C30480A072A8F /* WeatherService.swift in Sources */,
 			);

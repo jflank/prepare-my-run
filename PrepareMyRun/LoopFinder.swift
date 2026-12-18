@@ -154,6 +154,8 @@ final class LoopFinder {
     var parks: [Park] = []
     /// Stretches marked closed: loops along one are rejected.
     var closedStretches: [[CLLocationCoordinate2D]] = []
+    /// Walls learned from the routes so far in this search (see `WallMap`).
+    private var walls: WallMap?
     /// Directions within this many degrees of an aimed one aren't also tried.
     static let aimGap = 30.0
 
@@ -167,9 +169,19 @@ final class LoopFinder {
         from start: CLLocationCoordinate2D,
         onLoop: (RunLoop) -> Void
     ) async throws {
+        walls = WallMap(start: start)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-noWalls") { walls = nil }
+        #endif
         // Randomize the starting direction so "Find again" gives new loops.
         let spacing = 360.0 / Double(directionCount)
-        let offset = Double.random(in: 0..<spacing)
+        var offset = Double.random(in: 0..<spacing)
+        #if DEBUG
+        // Same directions every time, to compare searches.
+        if ProcessInfo.processInfo.arguments.contains("-fixedHeadings") { offset = 0 }
+        requestCount = 0
+        defer { print("[loop] search used \(requestCount) route requests, learned \(walls?.walls.count ?? 0) wall(s)") }
+        #endif
         var headings = Array(aimBearings.prefix(directionCount))
         for i in 0..<directionCount where headings.count < directionCount {
             let even = offset + Double(i) * spacing
@@ -266,8 +278,14 @@ final class LoopFinder {
         heading: Double,
         radius: CLLocationDistance
     ) async throws -> RunLoop {
-        let waypointA = Self.offset(start, bearing: heading - apexAngle / 2, distance: radius)
-        let waypointB = Self.offset(start, bearing: heading + apexAngle / 2, distance: radius)
+        let walls = self.walls ?? WallMap(start: start)
+        guard let waypointA = walls.place(bearing: heading - apexAngle / 2, distance: radius, heading: heading),
+              let waypointB = walls.place(bearing: heading + apexAngle / 2, distance: radius, heading: heading)
+        else {
+            // A wall that can't be crossed is in the way, close to home: skip
+            // this direction without asking Apple Maps.
+            throw MKError(.directionsNotFound)
+        }
 
         var coordinates: [CLLocationCoordinate2D] = []
         var distance: CLLocationDistance = 0
@@ -278,6 +296,7 @@ final class LoopFinder {
             coordinates += route.polyline.coordinates
             legs.append(route)
         }
+        learnWalls(legs: legs, waypointA: waypointA, waypointB: waypointB)
         if removeDeadEnds {
             let trimmed = DeadEndRemover.removeSpurs(from: coordinates)
             #if DEBUG
@@ -298,6 +317,20 @@ final class LoopFinder {
         )
     }
 
+    /// Notes walls the triangle's legs ran into: waypoints Apple Maps couldn't
+    /// reach, and legs from or to the start that had to go a long way round.
+    private func learnWalls(legs: [MKRoute], waypointA: CLLocationCoordinate2D, waypointB: CLLocationCoordinate2D) {
+        guard walls != nil, legs.count == 3 else { return }
+        if let reachedA = legs[0].polyline.coordinates.last {
+            walls!.learn(waypoint: waypointA, reached: reachedA)
+        }
+        if let reachedB = legs[1].polyline.coordinates.last {
+            walls!.learn(waypoint: waypointB, reached: reachedB)
+        }
+        walls!.learn(legFromStart: legs[0], toward: waypointA, reversed: false)
+        walls!.learn(legFromStart: legs[2], toward: waypointB, reversed: true)
+    }
+
     private func walkingRoute(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) async throws -> MKRoute {
         let request = MKDirections.Request()
         request.source = MKMapItem(placemark: MKPlacemark(coordinate: a))
@@ -309,6 +342,9 @@ final class LoopFinder {
         // requests out, and if we're throttled anyway, wait and retry.
         for retryDelay in throttleRetryDelays + [nil] {
             try await paceRequests()
+            #if DEBUG
+            requestCount += 1
+            #endif
             do {
                 let response = try await MKDirections(request: request).calculate()
                 onWaiting?(false)
@@ -331,6 +367,9 @@ final class LoopFinder {
     private let throttleRetryDelays: [Duration] = [.seconds(10), .seconds(20), .seconds(30)]
     private let minimumRequestGap: Duration = .milliseconds(700)
     private var lastRequest: ContinuousClock.Instant?
+    #if DEBUG
+    private var requestCount = 0
+    #endif
 
     private func paceRequests() async throws {
         if let lastRequest {
@@ -343,7 +382,7 @@ final class LoopFinder {
     }
 
     /// The point `distance` meters from `coordinate` along compass `bearing` (degrees).
-    static func offset(
+    nonisolated static func offset(
         _ coordinate: CLLocationCoordinate2D,
         bearing: Double,
         distance: CLLocationDistance
